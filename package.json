@@ -1,0 +1,60 @@
+{
+  "name": "runquor",
+  "version": "0.15.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "check:release": "node scripts/check-release.mjs",
+    "prepare:release": "python scripts/prepare-release.py",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "tauri": "tauri",
+    "bundle": "tauri build",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:ui": "playwright test",
+    "build:validation": "tauri build --no-bundle --config src-tauri/tauri.validation.conf.json",
+    "test:native": "npm run build:validation && node scripts/native-smoke.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
+    "package:extension": "npm run build:extension && node scripts/package-extension.mjs",
+    "test:mcp": "node scripts/test-mcp.mjs",
+    "test:changes": "node scripts/test-changes.mjs",
+    "test:extension": "node scripts/test-changes.mjs && node scripts/test-mcp.mjs && node scripts/test-engine.mjs && node scripts/test-extension.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/lexend": "^5.3.1",
+    "@mdi/js": "^7.4.47",
+    "@tauri-apps/api": "^2.11.1",
+    "vue": "^3.5.0",
+    "vuetify": "^3.9.0"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.13"
+    }
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@playwright/test": "^1.66.0",
+    "@tauri-apps/cli": "^2.11.4",
+    "@types/node": "^26.6.12",
+    "@types/vscode": "^1.150.0",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0",
+    "vite-plugin-vuetify": "^2.1.0",
+    "vue-tsc": "^3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EvandroLucas/Runquor.git"
+  },
+  "homepage": "https://github.com/EvandroLucas/Runquor#readme",
+  "bugs": {
+    "url": "https://github.com/EvandroLucas/Runquor/issues"
+  }
+}

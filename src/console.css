@@ -1,0 +1,44 @@
+.console-sidebar{height:100dvh;max-height:100dvh;border:0!important;border-radius:0!important;display:flex;flex-direction:column}
+.console-sidebar .console-header{padding:5px 6px;gap:4px;flex:none}
+.console-sidebar .console-symbol{width:22px;height:22px;border-radius:3px}
+.console-sidebar .console-symbol .v-icon{font-size:15px}
+.console-sidebar .console-title{gap:6px}
+.console-sidebar .console-title h2{font-size:12px}
+.console-sidebar .console-title>div:last-child>span{font-size:9px}
+.console-sidebar .console-header>.v-btn{width:26px;height:26px;flex:none}
+.console-sidebar .console-channel-tabs{padding:0 4px 2px;flex:none}
+.console-sidebar .console-channel-tabs .v-btn{height:24px;padding-inline:8px}
+.console-dialog .console-toolbar code{font-size:var(--runquor-console-size,12px)}
+.console-sidebar .console-toolbar{padding:2px 6px;gap:4px;flex:none}
+.console-sidebar .console-toolbar .v-btn{min-width:0;padding-inline:6px;height:24px}
+.console-view-controls{display:flex;align-items:center;flex-wrap:wrap;gap:1px;padding:2px 5px;border-bottom:1px solid var(--vscode-panel-border,rgba(var(--v-border-color),.15));flex:none}
+.console-view-controls .v-btn{height:23px;padding-inline:5px;min-width:0;font-size:10px}
+.console-view-controls .v-btn[aria-pressed=true]{background:var(--vscode-toolbar-activeBackground,rgba(var(--v-theme-primary),.12));color:var(--vscode-textLink-foreground,rgb(var(--v-theme-primary)))}
+.console-font-controls{display:flex;margin-right:3px}
+.console-dialog .console-output{padding:5px 6px;font-size:var(--runquor-console-size,12px);line-height:1.4}
+.runquor-vscode .console-dialog .console-output{font-size:var(--runquor-console-size,12px)}
+.console-sidebar .console-output{height:auto;min-height:0;flex:1}
+.console-dialog .log-line{display:flex;align-items:baseline;gap:4px;min-width:0;grid-template-columns:none}
+.console-dialog .log-line time{flex:0 0 auto;font-size:.78em;line-height:1.4;font-variant-numeric:tabular-nums}
+.console-dialog .log-stream{flex:none;font-size:.72em}
+.console-dialog .log-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.log-entry{margin-bottom:1px}
+.log-fold{display:flex;align-items:center;gap:0;flex:none;align-self:baseline;font:9px/1.4 var(--vscode-font-family,sans-serif);color:var(--vscode-descriptionForeground,rgba(var(--v-theme-on-surface),.65));border-radius:2px}
+.log-fold:hover{background:var(--vscode-toolbar-hoverBackground,rgba(var(--v-theme-on-surface),.1))}
+.log-fold span{font-size:8px;padding-right:2px}
+.log-marker{flex:0 0 2px;align-self:stretch;min-height:1em;opacity:.5}
+.entry-error>.log-header>.log-marker{background:var(--vscode-terminal-ansiRed,rgb(var(--v-theme-error)))}
+.log-details{margin-left:5px;padding-left:5px;border-left:1px solid var(--vscode-panel-border,rgba(var(--v-border-color),.18))}
+.is-collapsed .log-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.console-output.no-wrap .log-line{min-width:max-content}
+.console-output.no-wrap .log-text{white-space:pre;overflow-wrap:normal;display:block;-webkit-line-clamp:unset}
+.console-sidebar .console-footer{padding:3px 5px;gap:4px;flex:none;border-top:1px solid var(--vscode-panel-border,rgba(var(--v-border-color),.15))}
+.console-sidebar .console-footer .v-btn{height:26px;font-size:10px;min-width:0;padding-inline:7px}
+.console-sidebar .console-footer>.v-btn--icon{width:26px;min-width:26px;padding:0}
+.console-sidebar .console-footer .v-selection-control{min-height:26px}
+.console-sidebar .console-footer .v-selection-control__wrapper,.console-sidebar .console-footer .v-selection-control__input{height:26px;width:26px}
+.console-sidebar .console-footer .v-checkbox .v-label{font-size:10px}
+
+.log-line.log-warning .log-text{color:var(--vscode-terminal-ansiYellow,#e5b567)}
+
+.log-line.log-ignored-error .log-text{color:var(--vscode-charts-orange,var(--runquor-ignored-error))}.entry-ignored-error>.log-header>.log-marker{background:var(--vscode-charts-orange,var(--runquor-ignored-error))}

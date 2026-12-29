@@ -1,0 +1,7 @@
+src/**
+tests/**
+tsconfig.json
+.vscode/**
+**/*.map
+**/*.ts
+**/.DS_Store

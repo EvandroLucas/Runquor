@@ -1,0 +1,147 @@
+{
+  "name": "runquor",
+  "displayName": "Runquor",
+  "description": "Manage Java, Kotlin and Vue projects: run, restart, logs, tests, Git and local MCP.",
+  "version": "0.15.0",
+  "publisher": "runquor-local",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.cjs",
+  "icon": "media/icon.png",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onView:runquor.projects",
+    "onWebviewPanel:runquor.dashboard",
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": {
+      "supported": false
+    },
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Executar projetos e manutenção exige uma janela confiável."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "runquor",
+          "title": "Runquor",
+          "icon": "media/activity.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "runquor-right",
+          "title": "Runquor",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "runquor-right": [
+        {
+          "type": "webview",
+          "id": "runquor.projects",
+          "name": "Projetos"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "runquor.open",
+        "title": "Runquor: Abrir à direita",
+        "icon": "media/activity.svg"
+      },
+      {
+        "command": "runquor.addProject",
+        "title": "Runquor: Adicionar projeto",
+        "icon": "$(add)"
+      },
+      {
+        "command": "runquor.importDesktop",
+        "title": "Runquor: Importar cadastros do aplicativo",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "runquor.openRight",
+        "title": "Runquor: Abrir fixo à direita",
+        "icon": "$(layout-sidebar-right)"
+      },
+      {
+        "command": "runquor.expand",
+        "title": "Runquor: Expandir painel no editor",
+        "icon": "$(screen-full)"
+      },
+      {
+        "command": "runquor.configureMcp",
+        "title": "Runquor: Configurar MCP (Claude/Codex)",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "runquor.stopAll",
+        "title": "Runquor: Encerrar todas as aplicações",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "runquor.enableCloseConfirmation",
+        "title": "Runquor: Ativar confirmação ao fechar o VS Code"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "runquor.expand",
+          "when": "view == runquor.projects",
+          "group": "navigation"
+        },
+        {
+          "command": "runquor.importDesktop",
+          "when": "view == runquor.projects",
+          "group": "runquor"
+        },
+        {
+          "command": "runquor.configureMcp",
+          "when": "view == runquor.projects",
+          "group": "runquor"
+        },
+        {
+          "command": "runquor.stopAll",
+          "when": "view == runquor.projects",
+          "group": "runquor"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "runquor.open",
+          "group": "navigation@99"
+        }
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EvandroLucas/Runquor.git"
+  },
+  "homepage": "https://github.com/EvandroLucas/Runquor#readme",
+  "bugs": {
+    "url": "https://github.com/EvandroLucas/Runquor/issues"
+  },
+  "keywords": [
+    "java",
+    "kotlin",
+    "vue",
+    "spring-boot",
+    "project-manager",
+    "mcp"
+  ]
+}

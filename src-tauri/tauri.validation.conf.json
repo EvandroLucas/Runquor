@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Runquor Validation",
+  "identifier": "com.runquor.validation",
+  "app": {
+    "windows": [{ "label": "main", "title": "Runquor · Validação isolada", "width": 1280, "height": 850, "minWidth": 850, "minHeight": 620 }]
+  },
+  "bundle": { "active": false }
+}
