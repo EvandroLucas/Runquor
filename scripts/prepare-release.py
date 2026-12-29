@@ -35,7 +35,7 @@ shutil.copyfile(source_exe,out/installer)
 shutil.copyfile(source_vsix,out/vsix)
 shutil.copyfile(root/'vscode/dist/THIRD-PARTY-NOTICES.txt',out/'THIRD-PARTY-NOTICES.txt')
 shutil.copyfile(root/'docs/releases'/f'{tag}.md',out/'release-notes.md')
-guides=[root/name for name in ['README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md','vscode/MCP.md']]
+guides=[root/name for name in ['README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md','vscode/MCP.md','vscode/README.md']]
 guides.extend(sorted((root/'docs').rglob('*')))
 with zipfile.ZipFile(out/docs,'w',compression=zipfile.ZIP_DEFLATED) as archive:
     for file in guides:
