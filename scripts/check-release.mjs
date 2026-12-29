@@ -4,6 +4,10 @@ import path from 'node:path'
 const read = file => readFile(file, 'utf8')
 const json = async file => JSON.parse(await read(file))
 const version = (await json('package.json')).version
+const license = (await json('package.json')).license
+if (license !== 'MIT' || (await json('vscode/package.json')).license !== license || !(await read('src-tauri/Cargo.toml')).includes('license = "MIT"')) throw new Error('MIT license metadata is inconsistent')
+const licenseText = (await read('LICENSE')).replaceAll('\r\n', '\n')
+if (!licenseText.startsWith('MIT License\n') || (await read('vscode/LICENSE')).replaceAll('\r\n', '\n') !== licenseText) throw new Error('License files are inconsistent')
 const same = (actual, file) => { if (actual !== version) throw new Error(`Version mismatch: ${file} (${actual} vs ${version})`) }
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a stable semver version')
 same((await json('vscode/package.json')).version, 'vscode/package.json')

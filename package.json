@@ -2,7 +2,7 @@
   "name": "runquor",
   "version": "0.15.0",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "check:release": "node scripts/check-release.mjs",

@@ -73,3 +73,5 @@ Desinstala desde Extensiones de VS Code o **Configuración de Windows → Aplica
 - Sin sonido/aviso: activa la campana y revisa las notificaciones de Windows y No molestar.
 
 [Desarrollo](../../CONTRIBUTING.md) · [Releases](../RELEASING.md) · [Cambios](../../CHANGELOG.md).
+
+Runquor se distribuye bajo la [licencia MIT](../../LICENSE). Los componentes de terceros conservan sus propias licencias.

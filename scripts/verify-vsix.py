@@ -10,6 +10,8 @@ with zipfile.ZipFile(artifact) as archive:
     names = archive.namelist()
     package = json.loads(archive.read('extension/package.json'))
     assert package['name'] == 'runquor' and package['version'] == version
+    assert package['license'] == 'MIT'
+    assert archive.read('extension/LICENSE.txt') == Path('LICENSE').read_bytes()
     assert package['engines']['vscode'] == '^1.106.0'
     assert any(container['id'] == 'runquor-right' for container in package['contributes']['viewsContainers']['secondarySidebar'])
     assert any(command['command'] == 'runquor.openRight' for command in package['contributes']['commands'])

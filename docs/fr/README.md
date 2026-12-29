@@ -73,3 +73,5 @@ Désinstallez depuis Extensions dans VS Code ou **Paramètres Windows → Applic
 - Pas de son/notification : activez la cloche et vérifiez Windows et Ne pas déranger.
 
 [Développement](../../CONTRIBUTING.md) · [Releases](../RELEASING.md) · [Historique](../../CHANGELOG.md).
+
+Runquor est distribué sous [licence MIT](../../LICENSE). Les composants tiers conservent leurs propres licences.

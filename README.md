@@ -89,4 +89,4 @@ Uninstall the extension from VS Code's Extensions view. Uninstall the desktop th
 
 [Contributing and builds](CONTRIBUTING.md) · [Releasing](docs/RELEASING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md).
 
-Original Runquor code: [all rights reserved](LICENSE). Third-party components retain their own licenses; dependency notices accompany the release.
+Runquor is available under the [MIT License](LICENSE). Third-party components retain their own licenses; dependency notices accompany the release.

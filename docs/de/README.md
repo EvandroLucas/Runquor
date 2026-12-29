@@ -73,3 +73,5 @@ Unter Erweiterungen in VS Code oder **Windows-Einstellungen → Apps → Install
 - Kein Ton/Hinweis: Glocke aktivieren und Windows-Benachrichtigungen/Nicht stören prüfen.
 
 [Entwicklung](../../CONTRIBUTING.md) · [Releases](../RELEASING.md) · [Änderungen](../../CHANGELOG.md).
+
+Runquor steht unter der [MIT-Lizenz](../../LICENSE). Drittanbieterkomponenten behalten ihre eigenen Lizenzen.

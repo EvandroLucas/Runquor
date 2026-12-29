@@ -89,4 +89,4 @@ Desinstale a extensão pela área de Extensões do VS Code. Para o desktop, use 
 
 [Compilar e contribuir](../../CONTRIBUTING.md) · [Preparar um release](../RELEASING.md) · [Histórico](../../CHANGELOG.md).
 
-Código original: [todos os direitos reservados](../../LICENSE). Componentes de terceiros mantêm suas próprias licenças; os avisos acompanham o release.
+O Runquor está disponível sob a [licença MIT](../../LICENSE). Componentes de terceiros mantêm suas próprias licenças; os avisos acompanham o release.

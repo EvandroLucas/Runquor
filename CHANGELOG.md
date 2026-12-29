@@ -15,6 +15,7 @@ Desktop and VS Code packages now share the same version number. Earlier local bu
 - Commit and push per project or selected projects, repository deduplication, file review and per-repository results.
 - Local MCP for Claude Code/Codex: list, restart, stop and read logs from owned VS Code sessions.
 - Installation and usage documentation in English, Brazilian Portuguese, Spanish, French and German.
+- Open-source distribution under the MIT License.
 - Desktop installer language selection, repeatable release packaging, SHA-256 checksums and GitHub Actions validation/release workflows.
 
 The application interface remains Brazilian Portuguese. Windows x64 is the supported platform; the VSIX is distributed through GitHub Releases, not the Visual Studio Marketplace. Binaries are not Authenticode-signed.
