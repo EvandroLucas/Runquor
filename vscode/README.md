@@ -2,7 +2,9 @@
 
 Gerenciador de projetos locais para **VS Code no Windows x64**. Interface Vue compacta e motor Rust incluído: não exige instalar o aplicativo Tauri.
 
-Requer VS Code **1.106+**. Versão **0.16.0**.
+Requer VS Code **1.106+**. Versão **0.16.1**.
+
+O grupo selecionado é salvo por pasta/workspace do VS Code. A seleção é restaurada ao reabrir a pasta e compartilhada entre a lateral e o painel da mesma janela. “Todos os projetos” também é lembrado; remover o grupo selecionado faz a visualização voltar para Todos os projetos.
 
 Projetos em execução mostram uma URL clicável para abrir no navegador. A detecção reconhece os endereços dos logs Vue/Vite e a porta, HTTPS e contexto de Spring Boot. Use **URL do projeto (opcional)** no editor para definir um endereço próprio, como Swagger. O link acompanha a execução e desaparece ao parar.
 
@@ -110,7 +112,7 @@ Clique em **Novo grupo**, ao lado das abas. O botão tem fundo sólido e borda p
 ## Atualizar
 
 1. No VS Code, pressione `Ctrl+Shift+P` e procure **Extensions: Install from VSIX…** (Instalar do VSIX).
-2. Selecione `artifacts/runquor-0.16.0-win32-x64.vsix` na pasta do Runquor.
+2. Selecione `artifacts/runquor-0.16.1-win32-x64.vsix` na pasta do Runquor.
 3. Confirme a atualização e recarregue a janela quando solicitado.
 
 Os cadastros são preservados. Recarregar a janela encerra as execuções iniciadas por ela; depois use Executar novamente. Para abrir à direita, execute **Runquor: Abrir fixo à direita**.

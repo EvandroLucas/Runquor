@@ -8,7 +8,7 @@ declare global {
 }
 export const isVSCode = window.__RUNQUOR_ENV__?.platform === 'vscode'
 export const isVSCodeSidebar = isVSCode && window.__RUNQUOR_ENV__?.compact === true
-export const appVersion = isVSCode ? window.__RUNQUOR_ENV__?.version || '0.16.0' : '0.16.0'
+export const appVersion = isVSCode ? window.__RUNQUOR_ENV__?.version || '0.16.1' : '0.16.1'
 const api = isVSCode ? window.acquireVsCodeApi?.() : undefined
 let sequence = 0
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>()
@@ -16,6 +16,7 @@ window.addEventListener('message', event => {
   const message = event.data
   if (message?.type === 'runquor:edit-project') window.dispatchEvent(new CustomEvent('runquor-edit-project', { detail: message.project }))
   if (message?.type === 'runquor:refresh') window.dispatchEvent(new CustomEvent('runquor-refresh'))
+  if (message?.type === 'runquor:group-selection' && (message.group === null || typeof message.group === 'string')) window.dispatchEvent(new CustomEvent('runquor-group-selection', { detail: message.group }))
   if (message?.type === 'runquor:theme') {
     if (window.__RUNQUOR_ENV__) window.__RUNQUOR_ENV__.dark = message.dark
     window.dispatchEvent(new CustomEvent('runquor-theme', { detail: message.dark }))

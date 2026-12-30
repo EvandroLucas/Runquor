@@ -44,7 +44,9 @@ npm run test:extension
 
 The UI tests use bundled Chromium in CI and installed Google Chrome locally. Set `RUNQUOR_BROWSER=chromium` to use bundled Chromium locally. Extension tests use a temporary VS Code profile and temporary projects. If VS Code is not installed, CI downloads a test copy. Set `RUNQUOR_VSCODE_EXECUTABLE` to use another installation.
 
-`npm run test:native` builds an isolated desktop identity (`com.runquor.validation`), opens a real WebView2 window and tests temporary projects. It requires an interactive Windows desktop and is intended for local validation. It does not use the production project registry. Some tests launch and terminate their own temporary child processes; they must never target a contributor's applications.
+GUI tests run on an isolated Windows desktop through `scripts/run-hidden-tests.ps1`; they do not switch desktops or show windows on the user's screen. Use the npm test commands rather than launching GUI test scripts directly. The wrapper owns the process tree through a kill-on-close Job Object. Workspace persistence is tested in normal editor instances because VS Code intentionally uses in-memory storage under `extensionTestsPath`.
+
+`npm run test:native` builds an isolated desktop identity (`com.runquor.validation`) and exercises a real WebView2 instance on the private test desktop. It requires Windows desktop APIs and is intended for local validation. It does not use the production project registry. Some tests launch and terminate their own temporary child processes; they must never target a contributor's applications.
 
 ## Packages
 

@@ -1,6 +1,6 @@
 {
   "name": "runquor",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -15,12 +15,13 @@
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test:ui": "playwright test",
     "build:validation": "tauri build --no-bundle --config src-tauri/tauri.validation.conf.json",
-    "test:native": "npm run build:validation && node scripts/native-smoke.mjs",
+    "test:native": "npm run build:validation && powershell -NoProfile -File scripts/run-hidden-tests.ps1 scripts/native-smoke.mjs",
     "build:extension": "node scripts/build-extension.mjs",
     "package:extension": "npm run build:extension && node scripts/package-extension.mjs",
     "test:mcp": "node scripts/test-mcp.mjs",
     "test:changes": "node scripts/test-changes.mjs",
-    "test:extension": "node scripts/test-changes.mjs && node scripts/test-mcp.mjs && node scripts/test-engine.mjs && node scripts/test-extension.mjs"
+    "test:extension": "node scripts/test-changes.mjs && node scripts/test-mcp.mjs && node scripts/test-engine.mjs && powershell -NoProfile -File scripts/run-hidden-tests.ps1 scripts/test-extension.mjs && powershell -NoProfile -File scripts/run-hidden-tests.ps1 scripts/test-workspace-state.mjs",
+    "test:workspace-state": "powershell -NoProfile -File scripts/run-hidden-tests.ps1 scripts/test-workspace-state.mjs"
   },
   "dependencies": {
     "@fontsource-variable/lexend": "^5.3.1",

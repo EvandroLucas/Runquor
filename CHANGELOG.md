@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.1 — remember the selected group per workspace
+
+- Save the selected Runquor group in VS Code workspace storage so different folders/workspaces keep separate selections across restarts.
+- Restore selection when recreating the sidebar or editor panel, without overwriting it during initialization.
+- Synchronize open views in the same workspace, follow renames and fall back to All projects when the selected group is removed.
+- Verify persistence with five real VS Code sessions across two temporary folders, plus UI coverage for restoration and view synchronization.
+- Run GUI test processes on a private Windows desktop without showing test windows or switching the user's desktop.
+
 ## 0.16.0 — complete MCP execution controls
 
 - Clickable project URLs in cards, detected from HTTP(S) log addresses and Spring Boot bound ports/context paths. Normalize wildcard listen hosts, prefer Vue's local address, and clear runtime links on stop/restart.

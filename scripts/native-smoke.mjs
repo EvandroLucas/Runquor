@@ -6,6 +6,8 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import net from 'node:net'
 
+if (process.env.RUNQUOR_HIDDEN_TESTS !== '1') throw new Error('Run native tests through npm run test:native to keep windows isolated.')
+
 // Only these temporary projects and their own process trees are modified.
 const root = await mkdtemp(path.join(tmpdir(), 'Runquor smoke '))
 const token = Date.now().toString()
@@ -23,7 +25,7 @@ const debugPort = probe.address().port
 await new Promise(resolve => probe.close(resolve))
 
 async function launch() {
-  app = spawn(executable, [], { windowsHide: true, stdio: 'ignore', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}` } })
+  app = spawn(executable, [], { windowsHide: true, stdio: 'ignore', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort} --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling` } })
   browser = undefined; page = undefined
   for (let i = 0; i < 80; i++) {
     try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`); break } catch { await sleep(250) }

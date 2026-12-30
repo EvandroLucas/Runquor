@@ -11,6 +11,27 @@ const engineCommands = new Set(['git_prepare', 'git_status', 'git_execute', 'git
 const executionCommands = new Set(['git_execute', 'start_tests', 'start_project', 'restart_project', 'start_maintenance', 'reload_project'])
 let controller: Controller | undefined
 class Controller implements vscode.WebviewViewProvider, vscode.Disposable {
+  private groupSelectionUpdates: Promise<void> = Promise.resolve()
+  private async selectedGroup(): Promise<string | null> {
+    await this.groupSelectionUpdates
+    const group = this.context.workspaceState.get<string | null>('runquor.selectedGroup', null)
+    if (typeof group !== 'string') return null
+    const groups = await this.engine.request<string[]>('list_groups')
+    if (groups.includes(group)) return group
+    await this.setSelectedGroup(null)
+    return null
+  }
+  private setSelectedGroup(group: unknown): Promise<void> {
+    const update = this.groupSelectionUpdates.then(async () => {
+      if (group !== null && typeof group !== 'string') throw new Error('Grupo selecionado inválido.')
+      if (typeof group === 'string' && !(await this.engine.request<string[]>('list_groups')).includes(group)) throw new Error('Grupo não encontrado.')
+      if (this.context.workspaceState.get<string | null>('runquor.selectedGroup', null) === group) return
+      await this.context.workspaceState.update('runquor.selectedGroup', group)
+      for (const view of this.views) void view.postMessage({ type: 'runquor:group-selection', group })
+    })
+    this.groupSelectionUpdates = update.catch(() => {})
+    return update
+  }
   readonly engine: EngineClient
   private autoReload: AutoReload
   private changes: ProjectChanges
@@ -66,6 +87,8 @@ class Controller implements vscode.WebviewViewProvider, vscode.Disposable {
     return result
   }
   async invoke(command: string, args: Record<string, unknown> = {}): Promise<any> {
+    if (command === 'get_selected_group') return this.selectedGroup()
+    if (command === 'set_selected_group') return this.setSelectedGroup(args.group)
     if ((executionCommands.has(command) || command.startsWith('git_')) && !vscode.workspace.isTrusted) throw new Error('Confie nesta janela do VS Code antes de executar projetos ou manutenção.')
     if (executionCommands.has(command)) {
       const config = vscode.workspace.getConfiguration('window')
@@ -105,6 +128,7 @@ class Controller implements vscode.WebviewViewProvider, vscode.Disposable {
     const ticket = command === 'reload_project' && typeof args.id === 'string' ? this.changes.beginCompile(args.id, true) : undefined
     try {
       const result = await this.runEngine(command, args)
+      if (command === 'change_group' && typeof args.oldName === 'string' && this.context.workspaceState.get('runquor.selectedGroup') === args.oldName) await this.setSelectedGroup(args.name ?? null)
       if (ticket) this.changes.startedCompile(ticket)
       if (['stop_project', 'remove_project'].includes(command)) this.changes.sync(await this.engine.request<any[]>('list_projects'))
       return result

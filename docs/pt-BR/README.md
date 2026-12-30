@@ -14,8 +14,8 @@ Destinado a **Windows x64**. A interface está em **português do Brasil**; o in
 
 | Versão | Arquivo em Releases | Requisitos |
 | --- | --- | --- |
-| Extensão VS Code | `runquor-0.16.0-win32-x64.vsix` | VS Code 1.106+ no Windows x64 |
-| Aplicativo independente | `Runquor_0.16.0_x64-setup.exe` | Windows x64 e Microsoft Edge WebView2 |
+| Extensão VS Code | `runquor-0.16.1-win32-x64.vsix` | VS Code 1.106+ no Windows x64 |
+| Aplicativo independente | `Runquor_0.16.1_x64-setup.exe` | Windows x64 e Microsoft Edge WebView2 |
 
 A extensão já contém o motor Rust: **não precisa do desktop instalado**. Os projetos precisam do JDK, Node.js, gerenciador de pacotes e dependências que normalmente utilizam. As ações Git precisam do Git instalado e configurado. O Runquor não instala dependências dos projetos.
 
@@ -26,11 +26,11 @@ A extensão já contém o motor Rust: **não precisa do desktop instalado**. Os 
 3. Recarregue, se solicitado. Clique no ícone Runquor no canto superior direito do editor ou execute **Runquor: Abrir fixo à direita**.
 4. **Expandir painel** abre os cards em uma área maior do editor.
 
-Alternativa: `code --install-extension .\runquor-0.16.0-win32-x64.vsix`.
+Alternativa: `code --install-extension .\runquor-0.16.1-win32-x64.vsix`.
 
 ### Aplicativo Windows
 
-1. Execute `Runquor_0.16.0_x64-setup.exe`.
+1. Execute `Runquor_0.16.1_x64-setup.exe`.
 2. Escolha o idioma e conclua o assistente. A instalação é feita para o usuário atual.
 3. Abra Runquor pelo menu Iniciar. Se o WebView2 estiver ausente, sua instalação pode ser necessária.
 
@@ -44,6 +44,8 @@ O executável não tem assinatura Authenticode; o Windows pode alertar sobre um 
 4. **Reiniciar**: encerra e inicia novamente. **Encerrar** para o processo e seus descendentes.
 
 Vários projetos podem rodar simultaneamente. Crie abas em **Novo grupo** e use **Adicionar pasta** ou **Adicionar existentes** dentro do grupo. O editor permite adicionar uma foto ao projeto.
+
+A extensão lembra o grupo selecionado **por pasta/workspace do VS Code**, inclusive **Todos os projetos**. Ao reabrir a pasta, restaura sua própria seleção; trocar entre a lateral e o painel também preserva o grupo. Se ele for removido, a visualização volta para Todos os projetos.
 
 Projetos em execução mostram uma **URL clicável**, que abre no navegador padrão. A detecção usa os endereços Vue/Vite e a porta, HTTPS e contexto publicados pelo Spring Boot nos logs. No editor, **URL do projeto (opcional)** permite definir um endereço específico, como o Swagger. Links de execução são limpos ao parar/reiniciar; a URL também aparece na listagem MCP.
 
@@ -68,7 +70,7 @@ A revisão mostra arquivos, branch, remote e destino. Selecione os arquivos, inf
 
 ### MCP para Claude Code e Codex
 
-O MCP 0.16.0 tem nove ferramentas: iniciar/reiniciar/parar aplicações, executar/cancelar testes, executar/cancelar formatação, listar projetos e ler logs. Após atualizar o VSIX, recarregue o VS Code e reconecte a sessão MCP do agente para atualizar a lista. Tarefas longas podem iniciar sem espera e ser acompanhadas ou canceladas separadamente.
+O MCP 0.16.1 tem nove ferramentas: iniciar/reiniciar/parar aplicações, executar/cancelar testes, executar/cancelar formatação, listar projetos e ler logs. Após atualizar o VSIX, recarregue o VS Code e reconecte a sessão MCP do agente para atualizar a lista. Tarefas longas podem iniciar sem espera e ser acompanhadas ou canceladas separadamente.
 
 Disponível na **extensão VS Code**: listar projetos, reiniciar ou parar execuções próprias e consultar logs. Execute **Runquor: Configurar MCP (Claude/Codex)**, escolha o cliente e rode uma vez o comando copiado. Requer Node.js 20+ no PATH. Exemplo: “Reinicie minha API pelo Runquor e confira se ficou pronta”. O desktop não expõe MCP. [Guia completo](../../vscode/MCP.md).
 

@@ -7,6 +7,47 @@ const fixtures = [
   { id: 'kotlin-fixture', name: 'Serviço de notificações', kind: 'Kotlin', path: 'C:\\Projetos\\notifications', command: '.\\gradlew.bat bootRun --no-daemon', running: true, pid: 12341, startedAt: Date.now() - 72000, exitCode: null },
 ]
 
+test('grupo selecionado restaura por workspace, preserva Todos e sincroniza views sem eco', async ({ page }) => {
+  await mockBridge(page,fixtures.map(p=>({...p,group:p.kind==='Vue'?'Web':'API'})))
+  await page.addInitScript(()=>{
+    const win=window as any
+    const scope=new URL(location.href).searchParams.get('workspace') || 'A'
+    const key=`workspace-group-${scope}`
+    if(sessionStorage.getItem(key)===null) sessionStorage.setItem(key,JSON.stringify(scope==='A'?'API':null))
+    win.__groups.push('API','Web')
+    win.__selectionWrites=[]
+    win.__RUNQUOR_ENV__={platform:'vscode',dark:true,compact:true}
+    win.acquireVsCodeApi=()=>({postMessage:(request:any)=>{void(async()=>{
+      let result
+      if(request.command==='get_selected_group'){await new Promise(resolve=>setTimeout(resolve,80));result=JSON.parse(sessionStorage.getItem(key) || 'null')}
+      else if(request.command==='set_selected_group'){win.__selectionWrites.push(request.args.group);sessionStorage.setItem(key,JSON.stringify(request.args.group))}
+      else result=await win.__TAURI_INTERNALS__.invoke(request.command,request.args)
+      win.postMessage({type:'runquor:response',id:request.id,result},'*')
+    })()}})
+  })
+  await page.goto('/?workspace=A')
+  await expect(page.getByRole('tab',{name:'API',exact:true})).toHaveAttribute('aria-selected','true')
+  expect(await page.evaluate(()=>(window as any).__selectionWrites)).toEqual([])
+  await expect(page.locator('.project-card')).toHaveCount(2)
+  await page.getByRole('tab',{name:'Web',exact:true}).click()
+  await expect(page.locator('.project-card')).toHaveCount(1)
+  await page.reload()
+  await expect(page.getByRole('tab',{name:'Web',exact:true})).toHaveAttribute('aria-selected','true')
+  await page.goto('/?workspace=B')
+  await expect(page.getByRole('tab',{name:'Todos os projetos',exact:true})).toHaveAttribute('aria-selected','true')
+  await page.getByRole('tab',{name:'API',exact:true}).click()
+  await page.goto('/?workspace=A')
+  await expect(page.getByRole('tab',{name:'Web',exact:true})).toHaveAttribute('aria-selected','true')
+  await page.evaluate(()=>window.postMessage({type:'runquor:group-selection',group:'API'},'*'))
+  await expect(page.getByRole('tab',{name:'API',exact:true})).toHaveAttribute('aria-selected','true')
+  expect(await page.evaluate(()=>(window as any).__selectionWrites)).toEqual([])
+  await page.getByRole('tab',{name:'Todos os projetos',exact:true}).click()
+  await page.reload()
+  await expect(page.getByRole('tab',{name:'Todos os projetos',exact:true})).toHaveAttribute('aria-selected','true')
+  await page.goto('/?workspace=B')
+  await expect(page.getByRole('tab',{name:'API',exact:true})).toHaveAttribute('aria-selected','true')
+})
+
 test('URL clicável abre no navegador, atualiza no reinício e permite endereço manual', async ({ page }) => {
   await page.setViewportSize({width:360,height:850})
   await mockBridge(page,fixtures.map(p=>({...p,url:p.id==='java-fixture'?'http://localhost:8080/api/':null,__nextUrl:p.id==='java-fixture'?'https://localhost:8443/new-api/':'http://localhost:5173/base/'})))
@@ -85,7 +126,7 @@ async function mockBridge(page: Page, initial = fixtures) {
       activity.points = activity.points.slice(-48)
     }
     data.forEach(p => { p.consoleActivity ||= { generation: 0, totalLines: 0, errorCount: 0, points: [] } })
-    const groups: string[] = []
+    const groups: string[] = win.__groups = []
     const tasks: Record<string, number> = {}
     const logs: Record<string, any[]> = {}
     win.__logs = logs
@@ -102,6 +143,8 @@ async function mockBridge(page: Page, initial = fixtures) {
           case 'git_execute': win.__gitRequest = JSON.parse(JSON.stringify(args)); win.__gitView.phase = 'done'; win.__gitView.results = args.requests.map((r: any) => ({ repoId: r.repoId, commit: args.action === 'commit' ? 'abc12345deadbeef' : null, pushed: args.action === 'push' || args.push, error: null, output: 'Success' })); return
           case 'git_cancel': case 'git_forget': return
           case 'list_projects': return structuredClone(data)
+          case 'get_selected_group': return win.__selectedGroup ?? null
+          case 'set_selected_group': win.__selectedGroup = args.group; return
           case 'open_project_url': (win.__openedUrls ||= []).push(data.find(p => p.id === args.id)?.url); return
           case 'set_notifications': data.find(p => p.id === args.id).notificationsEnabled = args.enabled; return
           case 'set_error_filter': {

@@ -3,6 +3,8 @@ import { mkdtemp, mkdir, rm, access, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
+if (process.env.RUNQUOR_HIDDEN_TESTS !== '1') throw new Error('Run the Extension Host tests through scripts/run-hidden-tests.ps1 to keep windows isolated.')
+
 const root = await mkdtemp(path.join(tmpdir(), 'Runquor VSCode '))
 const workspace = path.join(root, 'workspace')
 await mkdir(workspace)
@@ -22,7 +24,7 @@ try {
     extensionDevelopmentPath: path.resolve('vscode'),
     extensionTestsPath: path.resolve('vscode/tests/integration.cjs'),
     extensionTestsEnv: { RUNQUOR_TEST_ROOT: root, RUNQUOR_TEST_NODE: process.execPath },
-    launchArgs: [workspace, '--user-data-dir', path.join(root, 'profile'), '--extensions-dir', path.join(root, 'extensions'), '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-gpu', '--no-sandbox'],
+    launchArgs: [workspace, '--user-data-dir', path.join(root, 'profile'), '--extensions-dir', path.join(root, 'extensions'), '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-gpu', '--no-sandbox', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'],
   })
 } finally {
   // Exact directory returned by mkdtemp above; never the user's VS Code profile.

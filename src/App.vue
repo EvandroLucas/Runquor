@@ -2,7 +2,7 @@
 import GitDialog from './GitDialog.vue'
 import { mdiOpenInNew as mdiProjectUrl } from '@mdi/js'
 import { mdiSourceCommit, mdiUpload, mdiCheckboxMultipleMarkedOutline } from '@mdi/js'
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { invoke, isTauri, isVSCode, isVSCodeSidebar, appVersion } from './platform'
 import { groupConsole, lineError, stripAnsi, type ConsoleEntry, type ConsoleLine } from './console-model'
 import { mdiTune, mdiTestTube, mdiBell, mdiBellOutline, mdiChevronDown, mdiChevronRight } from '@mdi/js'
@@ -29,6 +29,29 @@ const query = ref('')
 const filter = ref('Todos')
 const groups = ref<string[]>([])
 const selectedGroup = ref<string | null>(null)
+let groupPreferencesReady = false
+let applyingGroupSelection = false
+let groupSelectionRevision = 0
+watch(selectedGroup, group => {
+  if (isVSCode && groupPreferencesReady && !applyingGroupSelection) void invoke('set_selected_group', { group }).catch(notify)
+}, { flush: 'sync' })
+async function initializeGroups() {
+  const revision = groupSelectionRevision
+  const [knownGroups, selection] = await Promise.all([invoke<string[]>('list_groups'), isVSCode ? invoke<string | null>('get_selected_group') : Promise.resolve(null)])
+  if (disposed) return
+  groups.value = knownGroups
+  if (revision === groupSelectionRevision) selectedGroup.value = typeof selection === 'string' && knownGroups.includes(selection) ? selection : null
+  groupPreferencesReady = true
+}
+async function receiveGroupSelection(event: Event) {
+  groupSelectionRevision++
+  const group = (event as CustomEvent<string | null>).detail
+  if (group !== null && !groups.value.includes(group)) await refreshGroups()
+  if (disposed) return
+  applyingGroupSelection = true
+  selectedGroup.value = group === null || groups.value.includes(group) ? group : null
+  applyingGroupSelection = false
+}
 const groupDialog = ref(false)
 const groupName = ref('')
 const groupOriginal = ref<string | null>(null)
@@ -271,8 +294,8 @@ async function copyConsole() {
   catch (e) { notify(e) }
 }
 function clearConsole() { consoleEpoch++; logFloor = logAfter; lines.value = []; foldedEntries.value.clear() }
-onMounted(() => { if (native) { void refreshGroups().catch(notify); void poll() } else loading.value = false; window.addEventListener('runquor-edit-project', receiveProject); window.addEventListener('runquor-refresh', receiveRefresh); clockTimer = setInterval(() => { clock.value = Date.now() }, 1000) })
-onUnmounted(() => { disposed = true; clearTimeout(timer); clearInterval(clockTimer); window.removeEventListener('runquor-edit-project', receiveProject); window.removeEventListener('runquor-refresh', receiveRefresh) })
+onMounted(() => { if (native) { void initializeGroups().catch(notify); void poll() } else loading.value = false; window.addEventListener('runquor-edit-project', receiveProject); window.addEventListener('runquor-refresh', receiveRefresh); window.addEventListener('runquor-group-selection', receiveGroupSelection); clockTimer = setInterval(() => { clock.value = Date.now() }, 1000) })
+onUnmounted(() => { disposed = true; clearTimeout(timer); clearInterval(clockTimer); window.removeEventListener('runquor-edit-project', receiveProject); window.removeEventListener('runquor-refresh', receiveRefresh); window.removeEventListener('runquor-group-selection', receiveGroupSelection) })
 </script>
 
 <template>
