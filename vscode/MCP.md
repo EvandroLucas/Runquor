@@ -1,65 +1,83 @@
 # Runquor MCP
 
-Disponível para Claude Code, Codex e clientes MCP locais; a ferramenta de parar uma execução exige a extensão **0.10.2+**. Requer **Node.js 20+** no PATH e uma janela do VS Code com Runquor instalado. O aplicativo Tauri independente não expõe esse MCP.
+Na extensão **0.16.0+**, Claude Code, Codex e outros clientes MCP locais podem iniciar/reiniciar/parar aplicações, executar/cancelar testes, executar/cancelar formatação e consultar os quatro consoles. Requer **Node.js 20+** no PATH e VS Code com Runquor instalado. O aplicativo desktop independente não expõe MCP.
 
-## Configurar uma vez
+## Instalar ou atualizar
 
-1. Atualize o Runquor pelo VSIX e recarregue o VS Code.
-2. Na paleta (`Ctrl+Shift+P`), execute **Runquor: Configurar MCP (Claude/Codex)**.
-3. Escolha Codex ou Claude Code. O comando correto para seu perfil será copiado.
-4. Cole no PowerShell e execute uma vez. Reabra a sessão do agente para carregar o servidor MCP.
+1. Instale o novo VSIX por **Extensions: Install from VSIX…**.
+2. Encerre suas execuções antes de recarregar o VS Code: a recarga encerra os processos da janela.
+3. Se já configurou o MCP, **reconecte o Runquor no Claude/Codex ou reabra a sessão do agente** para atualizar a lista de ferramentas. Só instalar o VSIX não atualiza a lista que uma sessão antiga já carregou.
+4. Na primeira configuração, execute **Runquor: Configurar MCP (Claude/Codex)**, escolha o cliente e execute uma vez o comando copiado no PowerShell. Depois reabra a sessão do agente.
 
-O comando usa `codex mcp add runquor -- node '…\client.cjs'` ou `claude mcp add --transport stdio --scope user runquor -- node '…\client.cjs'`. Ele registra somente o Runquor no cliente selecionado. A extensão não altera a configuração de Claude/Codex por conta própria. Os comandos seguem as interfaces oficiais do [Codex](https://developers.openai.com/codex/mcp) e do [Claude Code](https://code.claude.com/docs/en/mcp).
+O cadastro usa `codex mcp add runquor -- node '…\client.cjs'` ou `claude mcp add --transport stdio --scope user runquor -- node '…\client.cjs'`. A extensão copia o comando; não modifica configurações pessoais automaticamente. O adaptador fica num caminho estável no `globalStorage`, sem exigir novo cadastro a cada atualização. A janela do VS Code precisa continuar aberta; a seção visual do Runquor pode estar fechada.
 
-O adaptador é copiado para um caminho estável dentro do `globalStorage` da extensão. Ele descobre as janelas abertas a cada chamada, usando o mesmo perfil do VS Code que gerou a configuração. Atualizar a versão da extensão ou reabrir uma janela não exige cadastrar uma nova porta ou token.
-
-Se você não usa as CLIs, a opção **Copiar configuração JSON** fornece o bloco `mcpServers` para clientes compatíveis, como Claude Desktop. Para configurar Codex manualmente, use o caminho `args[0]` desse bloco no seu `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.runquor]
-command = "node"
-args = ['C:\caminho-gerado-pelo-Runquor\client.cjs']
-```
-
-Preserve os outros servidores já existentes no arquivo. O nome `runquor` deve aparecer uma única vez.
-
-## Usar
-
-Peça ao agente:
-
-> Pelo MCP do Runquor, reinicie o api-kanbion e confira se ficou Pronto. Se falhar, consulte o console.
-
-As ferramentas disponíveis são:
+## Ferramentas
 
 | Ferramenta | Função |
 | --- | --- |
-| `runquor_list_projects` | Lista projetos e estados por janela, com ID, nome, caminho, PID, branch e prontidão. |
-| `runquor_restart_project` | Reinicia um projeto que já pertence àquela janela, com o mesmo mecanismo do botão Reiniciar. |
-| `runquor_stop_project` | Encerra a execução e seus processos filhos, cancela recarga pendente e retorna o estado após a parada. |
-| `runquor_read_logs` | Consulta as últimas 80 linhas de um canal; aceita entre 1 e 200 linhas. |
+| `runquor_list_projects` | Lista projetos, janelas, comandos e estados/resultados da aplicação, testes e formatação. |
+| `runquor_start_project` | Inicia um projeto parado. Se já estiver ativo, acompanha a execução existente sem duplicar/reiniciar. |
+| `runquor_restart_project` | Reinicia uma aplicação já em execução na janela proprietária. Para um projeto parado, use start. |
+| `runquor_stop_project` | Encerra a aplicação e seus descendentes e cancela recarga pendente; não cancela testes/formatação independentes. |
+| `runquor_run_tests` | Executa o comando de testes configurado/detectado, mesmo com a aplicação parada. |
+| `runquor_stop_tests` | Cancela somente os testes e sua árvore de processos. |
+| `runquor_format_project` | Executa o formatador configurado/detectado, mesmo com a aplicação parada. Pode alterar arquivos. |
+| `runquor_stop_formatting` | Cancela somente a formatação e sua árvore de processos; não reverte alterações já feitas. |
+| `runquor_read_logs` | Consulta `app`, `tests`, `maintenance` (formatação) ou `reload`. |
 
-A listagem também inclui `changes`: arquivos alterados, motivo, estado da recarga e `needsRestart`, para que o agente consulte quais aplicações precisam de atenção.
+As ações usam **os mesmos comandos e processos dos botões**. Há detecção de Maven/Gradle para Java/Kotlin e scripts Vue/Node; as ferramentas precisam estar instaladas e configuradas no próprio projeto. O MCP não cria uma suíte de testes nem instala dependências. Um comando ausente ou um bloqueio de build retorna erro explícito.
 
-Para parar, peça: **“Pare o api-kanbion pelo MCP do Runquor.”** A ferramenta aceita `project` (ID, nome exato ou caminho completo) e `windowId` opcional. Usa o mesmo mecanismo do botão Encerrar e preserva os arquivos e o histórico do console. O resultado informa `stopped`, `alreadyStopped` e o projeto atualizado. Repetir a chamada em um projeto parado não o inicia. Ela encerra apenas a execução e a recarga desse projeto; tarefas independentes de formatação não são afetadas. Para executar a nova ferramenta após atualizar o VSIX, recarregue o VS Code e reconecte o MCP ou reabra a sessão do Claude/Codex; a configuração existente continua válida.
+### Identificar projeto e janela
 
-O reinício aceita `project` como ID, nome exato ou caminho completo. Se o cadastro aparecer em várias janelas, o adaptador prioriza a janela que controla o processo. Nomes realmente ambíguos exigem ID/caminho e, se necessário, `windowId` retornado na listagem.
+Todas as ações recebem `project`: ID, nome exato ou caminho completo de um cadastro. Use `windowId` da listagem para resolver ambiguidades. Se o mesmo cadastro aparecer em várias janelas, a prioridade é a **proprietária da tarefa solicitada**: os testes podem estar em outra janela que a aplicação. Janelas que apenas observam uma tarefa não podem encerrá-la.
 
-Por padrão, o reinício aguarda até **30 segundos** pela prontidão real. `timeoutSeconds` aceita 1–120 segundos. `waitForReady: false` retorna após iniciar o novo processo, ainda podendo estar em `starting`. Ao expirar a espera, o resultado informa `ready: false`, `timedOut: true` e o estado atual; isso não transforma o projeto em Pronto. O agente pode consultar novamente a listagem ou os logs. A verificação usa o detector Spring/Vite/marcador já configurado no Runquor.
+Quando um projeto parado existir em várias janelas e nenhuma for claramente proprietária, informe `windowId`. O Runquor não escolhe uma janela arbitrária. A listagem inclui `command`, `testCommand`, `maintenanceCommand`, `testStatus`, `testExitCode`, `maintenanceStatus`, `maintenanceExitCode` e capacidades de testes/formatação.
 
-O gráfico de atividade reinicia junto com a execução. Fechar o agente ou sua conexão MCP mantém a aplicação em execução. Fechar/recarregar a janela do VS Code encerra os processos iniciados por ela, como no uso normal do Runquor.
+A propriedade `url` informa o endereço HTTP(S) da execução atual, detectado nos logs ou definido no editor. Ao parar, volta a `null`.
 
-## Operação local
+### Espera, resultado e cancelamento
 
-O agente usa MCP por stdio. O adaptador conversa com a extensão por HTTP autenticado em `127.0.0.1`, em porta aleatória por janela. Os descritores locais têm credenciais por sessão e são removidos no encerramento normal. Requisições de navegador com `Origin` são recusadas. O serviço inicia com a extensão; ele não cria outro motor ou tenta adotar processos externos.
+- Start/restart: `waitForReady` (padrão `true`) e `timeoutSeconds` (1–120; padrão 30). Retornam `ready`, `timedOut` e o projeto atualizado. Start também retorna `started`/`alreadyRunning`.
+- Testes/formatação: `waitForCompletion` (padrão `true`) e o mesmo intervalo de timeout. Retornam `channel`, `started`, `alreadyRunning`, `status`, `completed`, `succeeded`, `exitCode` e `timedOut`.
+- `waitForReady: false` / `waitForCompletion: false` inicia e retorna sem esperar. Consulte a listagem e os logs para acompanhar tarefas longas.
+- **Timeout de espera não cancela a execução.** Use a ferramenta de parada correspondente. Um resultado `timedOut: true` não é uma aprovação do teste nem uma confirmação de prontidão.
+- Uma tarefa concluída com erro retorna `succeeded: false`, `status: error` e o código de saída; falhas ao executar a ferramenta retornam `isError`.
+- Repetir start em uma aplicação ativa ou executar a mesma tarefa enquanto ela está ativa acompanha o processo existente. Não duplica nem reinicia silenciosamente.
+- Stop retorna `stopped` e `alreadyStopped`. Parar uma tarefa concluída não a executa novamente. Cancelamento aparece como `cancelled`, sem fingir sucesso.
+- Testes, formatação e recompilação respeitam o bloqueio de build do projeto. A aplicação pode continuar rodando durante testes/formatação.
 
-As ferramentas de parada e reinício exigem uma janela confiável do VS Code e controlam somente os processos do Runquor. Não há ferramenta MCP para executar comandos de shell arbitrários, editar cadastros ou modificar arquivos. Ações e permissões adicionais do próprio agente continuam sendo controladas pelo cliente MCP.
+`runquor_read_logs` recebe `channel` (padrão `app`) e `limit` (1–200; padrão 80). Cancelar preserva o console. Cada nova execução de testes limpa o canal `tests`; a formatação mantém seu histórico.
 
-## Quando não conectar
+## Exemplos de pedidos ao agente
 
-- **Nenhuma janela disponível:** abra o VS Code com Runquor no mesmo perfil usado para configurar o MCP.
-- **`node` não encontrado:** instale Node.js 20+ ou ajuste o comando do servidor para o caminho do seu `node.exe`.
-- **Projeto em outra janela:** use a listagem para obter a janela proprietária. O adaptador faz essa seleção automaticamente quando há um único proprietário.
-- **Nome ambíguo:** use o ID/caminho e `windowId` da listagem.
-- **MCP não aparece no agente:** confirme o cadastro (`codex mcp list` / `claude mcp list`) e reabra a sessão. A configuração se aplica ao cliente local; não fornece acesso a execuções em nuvem ou a outra máquina.
+> Inicie minha API pelo Runquor e aguarde ficar pronta. Se ela já estiver rodando, não reinicie.
 
-O MCP não foi cadastrado automaticamente no seu perfil pessoal durante o desenvolvimento. A validação usa clientes MCP do SDK oficial e um Extension Host com perfil e projetos temporários.
+> Rode os testes do projeto web pelo Runquor. Se falharem, leia o console de testes e informe o código de saída.
+
+> Execute o formatador da API pelo Runquor e aguarde o resultado.
+
+> Cancele os testes da API, mas mantenha a aplicação rodando.
+
+> Pare a formatação do projeto web, sem encerrar a aplicação.
+
+Para tarefas longas, peça início sem espera e acompanhamento posterior. O cliente MCP deve permitir chamadas de até 130 segundos se você usar o timeout máximo de espera.
+
+## Operação local e permissões
+
+O agente usa stdio; o adaptador conversa com cada extensão por HTTP autenticado em `127.0.0.1`, numa porta aleatória por janela. Os descritores contêm credenciais por sessão e são removidos no encerramento normal. Requisições de navegador com `Origin` são recusadas.
+
+Todas as ações de execução/cancelamento exigem uma janela confiável do VS Code. Os argumentos MCP não aceitam comandos de shell próprios: executam apenas os comandos já cadastrados/detectados no Runquor. Esses comandos, testes, formatadores e seus hooks podem modificar arquivos e acessar serviços conforme o código do projeto. Ações e permissões adicionais do agente continuam sob controle do cliente MCP.
+
+Desconectar o agente mantém as execuções. Fechar/recarregar a janela proprietária encerra suas aplicações e tarefas. Não há adoção de servidores iniciados em outros terminais.
+
+## Problemas comuns
+
+- **Só aparecem quatro ferramentas:** instale 0.16.0+, recarregue o VS Code e reconecte/reabra a sessão MCP. A listagem nova contém nove ferramentas.
+- **Nenhuma janela disponível:** abra VS Code com Runquor no mesmo perfil da configuração MCP.
+- **`node` não encontrado:** instale Node.js 20+ ou ajuste o caminho do cliente.
+- **Projeto/tarefa em outra janela:** consulte `windowId` e o estado do canal correspondente.
+- **Nome ambíguo:** use ID/caminho completo e `windowId`.
+- **Comando não configurado:** ajuste Comando de testes ou Comando de manutenção no editor do projeto.
+- **Outra tarefa de build ativa:** aguarde ou cancele a tarefa correta; o MCP não atropela o bloqueio.
+
+O desenvolvimento usa clientes do SDK MCP e um Extension Host com perfil e projetos temporários. Nenhum cadastro MCP pessoal é alterado automaticamente.

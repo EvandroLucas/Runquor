@@ -2,7 +2,9 @@
 
 Gerenciador de projetos locais para **VS Code no Windows x64**. Interface Vue compacta e motor Rust incluído: não exige instalar o aplicativo Tauri.
 
-Requer VS Code **1.106+**. Versão **0.15.0**.
+Requer VS Code **1.106+**. Versão **0.16.0**.
+
+Projetos em execução mostram uma URL clicável para abrir no navegador. A detecção reconhece os endereços dos logs Vue/Vite e a porta, HTTPS e contexto de Spring Boot. Use **URL do projeto (opcional)** no editor para definir um endereço próprio, como Swagger. O link acompanha a execução e desaparece ao parar.
 
 Em **⋮ → Avançado**, configure **Ignorar erros que contenham** por projeto, inclusive durante a execução. A comparação usa texto literal, sem diferenciar maiúsculas/minúsculas. Os blocos de log correspondentes ficam laranjas no console e no gráfico, preservando o texto e sem gerar toast de erro; linhas de stack trace do mesmo bloco seguem a regra, inclusive quando a substring aparece numa causa. Outros erros continuam vermelhos e notificam normalmente se o sino estiver ativo. Limpar o campo desativa o filtro. A regra também vale para manutenção, testes e recarga, sem alterar códigos de saída ou estados dos processos.
 
@@ -18,7 +20,7 @@ O **sino** de cada projeto ativa notificações nativas do Windows com o som pad
 
 Use **Runquor: Configurar MCP (Claude/Codex)** pela paleta, escolha o cliente e execute uma vez o comando copiado. Depois peça: “Pelo MCP do Runquor, reinicie o api-kanbion e confira se ficou Pronto”. Requer Node.js 20+ e VS Code aberto; a configuração usa um caminho estável e reencontra as janelas após atualizar/reabrir.
 
-Inclui listagem de projetos, reinício com espera pela prontidão e consulta aos consoles. O MCP controla a mesma execução exibida nos cards, sem iniciar outro motor. O guia detalhado acompanha a extensão no arquivo `MCP.md`.
+Inclui nove ferramentas: listar projetos; iniciar, reiniciar e parar aplicações; executar e cancelar testes; executar e cancelar formatação; consultar os quatro consoles. Após atualizar, recarregue o VS Code e reconecte/reabra a sessão MCP do Claude/Codex para carregar a lista nova. O MCP controla a mesma execução exibida nos cards, sem iniciar outro motor. O guia detalhado acompanha a extensão no arquivo `MCP.md`.
 
 ## Usar
 
@@ -108,7 +110,7 @@ Clique em **Novo grupo**, ao lado das abas. O botão tem fundo sólido e borda p
 ## Atualizar
 
 1. No VS Code, pressione `Ctrl+Shift+P` e procure **Extensions: Install from VSIX…** (Instalar do VSIX).
-2. Selecione `artifacts/runquor-0.15.0-win32-x64.vsix` na pasta do Runquor.
+2. Selecione `artifacts/runquor-0.16.0-win32-x64.vsix` na pasta do Runquor.
 3. Confirme a atualização e recarregue a janela quando solicitado.
 
 Os cadastros são preservados. Recarregar a janela encerra as execuções iniciadas por ela; depois use Executar novamente. Para abrir à direita, execute **Runquor: Abrir fixo à direita**.

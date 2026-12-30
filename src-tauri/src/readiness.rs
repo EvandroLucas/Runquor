@@ -3,20 +3,29 @@ pub struct Readiness {
     kind: String,
     marker: String,
     pub ready_at: Option<u64>,
+    pub endpoint: crate::project_url::Discovery,
 }
 impl Readiness {
     pub fn configure(&mut self, kind: &str, marker: &str) {
         self.kind = kind.into();
         self.marker = marker.into();
         self.ready_at = None;
+        self.endpoint = crate::project_url::Discovery::default();
     }
     pub fn observe(&mut self, text: &str) {
+        let text = strip_ansi(text);
+        if matches!(self.kind.as_str(), "Java" | "Kotlin")
+            && text.contains("Starting ")
+            && text.contains(" using Java ")
+        {
+            self.endpoint = crate::project_url::Discovery::default();
+        }
+        self.endpoint.observe(&text);
         if self.ready_at.is_some()
             && !(matches!(self.kind.as_str(), "Java" | "Kotlin") && text.contains("Starting"))
         {
             return;
         }
-        let text = strip_ansi(text);
         if matches!(self.kind.as_str(), "Java" | "Kotlin")
             && text.contains("Starting ")
             && text.contains(" using Java ")
@@ -73,6 +82,28 @@ pub(crate) fn strip_ansi(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn url_detection_continues_after_readiness_and_resets_with_execution() {
+        let mut state = Readiness::default();
+        state.configure("Vue", "");
+        state.observe("VITE v7.0.0 ready in 100 ms");
+        state.observe("Local: http://localhost:5173/base/");
+        assert_eq!(
+            state.endpoint.url.as_deref(),
+            Some("http://localhost:5173/base/")
+        );
+        state.configure("Kotlin", "");
+        assert!(state.endpoint.url.is_none());
+        state.observe("Tomcat started on port 8081 (http) with context path '/api'");
+        state.observe("Started AppKt in 1.0 seconds (process running for 2.0)");
+        assert_eq!(
+            state.endpoint.url.as_deref(),
+            Some("http://localhost:8081/api")
+        );
+        state.observe("Starting AppKt using Java 21 with PID 4");
+        assert!(state.endpoint.url.is_none());
+        assert!(state.ready_at.is_none());
+    }
     #[test]
     fn waits_for_spring_completion_and_resets_between_runs() {
         let mut state = Readiness::default();

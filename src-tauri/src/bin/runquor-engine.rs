@@ -10,6 +10,8 @@ mod notifications;
 mod owner;
 #[path = "../process.rs"]
 mod process;
+#[path = "../project_url.rs"]
+mod project_url;
 #[path = "../readiness.rs"]
 mod readiness;
 #[path = "../reload.rs"]

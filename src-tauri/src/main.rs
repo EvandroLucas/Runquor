@@ -4,6 +4,7 @@ mod git;
 mod metadata;
 mod notifications;
 mod process;
+mod project_url;
 mod readiness;
 mod reload;
 mod severity;
@@ -14,6 +15,10 @@ use tauri::Manager;
 
 #[derive(Default)]
 struct Closing(AtomicBool);
+#[tauri::command]
+fn open_project_url(store: tauri::State<Store>, id: String) -> Result<(), String> {
+    engine::open_project_url(&store, id)
+}
 fn confirm_close(app: &tauri::AppHandle) -> bool {
     let names = app.state::<Store>().active_project_names();
     if names.is_empty() {
@@ -238,7 +243,8 @@ fn main() {
             start_tests,
             stop_tests,
             stop_maintenance,
-            open_folder
+            open_folder,
+            open_project_url
         ])
         .build(tauri::generate_context!())
         .expect("Não foi possível iniciar o Runquor")

@@ -81,6 +81,14 @@ class Controller implements vscode.WebviewViewProvider, vscode.Disposable {
       if (!project) throw new Error('Projeto não encontrado.')
       return vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(project.path))
     }
+    if (command === 'open_project_url') {
+      const project = (await this.engine.request<any[]>('list_projects')).find(p => p.id === args.id)
+      if (!project?.running || typeof project.url !== 'string') throw new Error('Nenhuma URL detectada na execução atual.')
+      const uri = vscode.Uri.parse(project.url)
+      if (!['http', 'https'].includes(uri.scheme) || !uri.authority || uri.authority.includes('@')) throw new Error('URL do projeto inválida.')
+      if (!await vscode.env.openExternal(uri)) throw new Error('Não foi possível abrir o navegador.')
+      return
+    }
     if (command === 'dock_right') return this.openRight()
     if (command === 'expand') return this.openPanel()
     if (command === 'import_desktop') return this.importDesktop()

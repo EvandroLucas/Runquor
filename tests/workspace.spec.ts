@@ -7,6 +7,30 @@ const fixtures = [
   { id: 'kotlin-fixture', name: 'Serviço de notificações', kind: 'Kotlin', path: 'C:\\Projetos\\notifications', command: '.\\gradlew.bat bootRun --no-daemon', running: true, pid: 12341, startedAt: Date.now() - 72000, exitCode: null },
 ]
 
+test('URL clicável abre no navegador, atualiza no reinício e permite endereço manual', async ({ page }) => {
+  await page.setViewportSize({width:360,height:850})
+  await mockBridge(page,fixtures.map(p=>({...p,url:p.id==='java-fixture'?'http://localhost:8080/api/':null,__nextUrl:p.id==='java-fixture'?'https://localhost:8443/new-api/':'http://localhost:5173/base/'})))
+  await page.goto('/')
+  const api=page.locator('.project-card').filter({hasText:'API de pagamentos'})
+  let link=api.getByRole('link',{name:'Abrir API de pagamentos no navegador'})
+  await expect(link).toHaveAttribute('href','http://localhost:8080/api/')
+  await link.click()
+  expect(await page.evaluate(()=>(window as any).__openedUrls)).toEqual(['http://localhost:8080/api/'])
+  await api.getByRole('button',{name:'Reiniciar projeto',exact:true}).click()
+  await expect(link).toHaveAttribute('href','https://localhost:8443/new-api/')
+  await expect(api.locator('a[href="http://localhost:8080/api/"]')).toHaveCount(0)
+  await api.getByRole('button',{name:'Encerrar',exact:true}).click()
+  await expect(link).toHaveCount(0)
+  const vue=page.locator('.project-card').filter({hasText:'Painel administrativo'})
+  await expect(vue.locator('.project-url')).toHaveCount(0)
+  await vue.getByRole('button',{name:'Opções de Painel administrativo'}).click()
+  await page.getByText('Editar projeto',{exact:true}).click()
+  await page.getByRole('textbox',{name:'URL do projeto (opcional)'}).fill('http://localhost:5173/custom/')
+  await page.getByRole('button',{name:'Salvar projeto',exact:true}).click()
+  expect(await page.evaluate(()=>(window as any).__projects.find((p:any)=>p.id==='vue-fixture').urlOverride)).toBe('http://localhost:5173/custom/')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
 test('Git individual revisa arquivos e commit em lote envia apenas os selecionados', async ({ page }) => {
   await mockBridge(page)
   await page.goto('/')
@@ -78,6 +102,7 @@ async function mockBridge(page: Page, initial = fixtures) {
           case 'git_execute': win.__gitRequest = JSON.parse(JSON.stringify(args)); win.__gitView.phase = 'done'; win.__gitView.results = args.requests.map((r: any) => ({ repoId: r.repoId, commit: args.action === 'commit' ? 'abc12345deadbeef' : null, pushed: args.action === 'push' || args.push, error: null, output: 'Success' })); return
           case 'git_cancel': case 'git_forget': return
           case 'list_projects': return structuredClone(data)
+          case 'open_project_url': (win.__openedUrls ||= []).push(data.find(p => p.id === args.id)?.url); return
           case 'set_notifications': data.find(p => p.id === args.id).notificationsEnabled = args.enabled; return
           case 'set_error_filter': {
             const project = data.find(p => p.id === args.id)!
@@ -123,10 +148,11 @@ async function mockBridge(page: Page, initial = fixtures) {
           case 'start_project':
           case 'restart_project': {
             const p = data.find((p: any) => p.id === args.id)!
+            p.url = null
             p.changes = null
             p.consoleActivity = { generation: (p.consoleActivity?.generation || 0) + 1, totalLines: 0, errorCount: 0, points: [] };
             p.running = true; p.status = 'starting'; p.pid = (p.pid || 4320) + 1; p.startedAt = Date.now()
-            setTimeout(() => { if (p.running) p.status = 'ready' }, 450)
+            setTimeout(() => { if (p.running) { p.status = 'ready'; if (p.__nextUrl) p.url = p.__nextUrl } }, 450)
             logs[args.id] = [{ seq: 1, stream: 'stdout', time: Date.now(), text: command === 'restart_project' ? 'Reinício solicitado' : 'Servidor disponível em http://localhost:5173' }, { seq: 2, stream: 'stderr', time: Date.now(), text: '<script>texto seguro</script>' }]
             return
           }

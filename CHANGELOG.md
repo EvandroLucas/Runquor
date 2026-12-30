@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.16.0 — complete MCP execution controls
+
+- Clickable project URLs in cards, detected from HTTP(S) log addresses and Spring Boot bound ports/context paths. Normalize wildcard listen hosts, prefer Vue's local address, and clear runtime links on stop/restart.
+- Optional URL override in the project editor, browser opening through the native host and URL exposure in MCP listings.
+
+- Nine MCP tools: start/restart/stop applications, run/cancel tests, run/cancel formatting, list projects and read all task consoles.
+- Start a stopped project without silently restarting an already running application.
+- Run tests and formatters while the application is stopped or running, using configured/detected commands and existing build locks.
+- Wait for completion or return immediately; report success, exit codes, cancellation and timeout truthfully. A wait timeout does not cancel the task.
+- Route each action and console to the owner of that specific task across VS Code windows.
+- Expose test/formatter commands and statuses in project listings and reject unknown or invalid arguments before executing anything.
+- Show cancelled formatting explicitly. SDK and real Extension Host tests cover start, task failure, duplicate prevention and descendant cleanup.
+- Update the MCP guide and all five user guides, including reconnection instructions for clients that cache tool lists.
+
 ## 0.15.0 — first GitHub distribution
 
 Desktop and VS Code packages now share the same version number. Earlier local builds used separate sequences (desktop 0.8.0 and extension 0.14.0).

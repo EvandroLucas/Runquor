@@ -14,8 +14,8 @@ Runquor currently targets **Windows x64**. Its interface is in **Brazilian Portu
 
 | Choose | Release asset | Requirements |
 | --- | --- | --- |
-| VS Code extension | `runquor-0.15.0-win32-x64.vsix` | VS Code 1.106+ on Windows x64 |
-| Standalone desktop | `Runquor_0.15.0_x64-setup.exe` | Windows x64 with Microsoft Edge WebView2 |
+| VS Code extension | `runquor-0.16.0-win32-x64.vsix` | VS Code 1.106+ on Windows x64 |
+| Standalone desktop | `Runquor_0.16.0_x64-setup.exe` | Windows x64 with Microsoft Edge WebView2 |
 
 The extension includes its Rust engine; **you do not need the desktop app**. Projects still need their normal runtimes and dependencies: a JDK for Java/Kotlin, Node.js and a package manager for Vue, and Git for Git actions. Runquor does not install project dependencies.
 
@@ -26,11 +26,11 @@ The extension includes its Rust engine; **you do not need the desktop app**. Pro
 3. Reload if prompted. Click the Runquor icon in the editor title bar or run **Runquor: Abrir fixo à direita** to open the dedicated right sidebar.
 4. **Expandir painel** opens a larger editor panel.
 
-Alternatively: `code --install-extension .\runquor-0.15.0-win32-x64.vsix`.
+Alternatively: `code --install-extension .\runquor-0.16.0-win32-x64.vsix`.
 
 ### Desktop
 
-1. Download and run `Runquor_0.15.0_x64-setup.exe`.
+1. Download and run `Runquor_0.16.0_x64-setup.exe`.
 2. Choose your installer language and complete setup. Installation is for the current Windows user.
 3. Open Runquor from the Start menu. WebView2 may need installation if absent.
 
@@ -44,6 +44,8 @@ The executable is not Authenticode-signed. Windows may display an unknown-publis
 4. **Reiniciar** (Restart): stop and start again. **Encerrar** (Stop): stop the process and its descendants.
 
 Multiple projects can run together. **Novo grupo** creates a tab; use **Adicionar pasta** or **Adicionar existentes** within it. The project editor also supports a profile image.
+
+Running projects show a **clickable URL** that opens in your default browser. Runquor detects Vue/Vite addresses and Spring Boot's bound port, HTTPS and context path from logs. Use **URL do projeto (opcional)** in the editor for an explicit address, such as Swagger. Runtime URLs are cleared when the execution stops or restarts; the URL is also available through MCP listings.
 
 ### Readiness and hot reload
 
@@ -65,6 +67,8 @@ Use **Commit** or **Push** on a card. For a batch, click **Selecionar projetos**
 Review files, branch, remote and destination. Select files, enter a message and optionally enable **Fazer push após o commit**. New files start unchecked. Each checked file's **entire current content** is committed, including unstaged changes. Unselected staged files remain staged. Projects sharing a repository are grouped. Push sends the branch's commits, including previous commits, without force push. Results are per repository; a failed push does not undo a successful commit. Configure Git identity/authentication beforehand; repository hooks remain active.
 
 ### Claude Code / Codex through MCP
+
+The 0.16.0 MCP has nine tools: start/restart/stop applications, run/cancel tests, run/cancel formatting, list projects and read logs. After updating the VSIX, reload VS Code and reconnect the agent’s MCP session to refresh its tool list. Long tasks can return immediately and be monitored or cancelled independently.
 
 The **VS Code extension** offers local MCP tools to list projects, restart/stop owned executions and read logs. Run **Runquor: Configurar MCP (Claude/Codex)**, choose your client and execute the copied setup command once. Requires Node.js 20+ on PATH. Example: “Restart my API through Runquor and check whether it becomes ready.” The standalone desktop does not expose MCP. [Detailed MCP guide](vscode/MCP.md).
 

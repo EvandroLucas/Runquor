@@ -2,7 +2,7 @@
   "name": "runquor",
   "displayName": "Runquor",
   "description": "Manage Java, Kotlin and Vue projects: run, restart, logs, tests, Git and local MCP.",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "publisher": "runquor-local",
   "license": "MIT",
   "engines": {

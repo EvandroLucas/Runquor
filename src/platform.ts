@@ -8,7 +8,7 @@ declare global {
 }
 export const isVSCode = window.__RUNQUOR_ENV__?.platform === 'vscode'
 export const isVSCodeSidebar = isVSCode && window.__RUNQUOR_ENV__?.compact === true
-export const appVersion = isVSCode ? window.__RUNQUOR_ENV__?.version || '0.15.0' : '0.15.0'
+export const appVersion = isVSCode ? window.__RUNQUOR_ENV__?.version || '0.16.0' : '0.16.0'
 const api = isVSCode ? window.acquireVsCodeApi?.() : undefined
 let sequence = 0
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>()

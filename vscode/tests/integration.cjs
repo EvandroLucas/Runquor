@@ -23,6 +23,7 @@ setTimeout(() => { for (const file of ['.env','.env.dev','assets/scss/fontes.scs
 setTimeout(() => http.createServer((req,res)=>res.end('extension-ok')).listen(port,'127.0.0.1',function(){
 fs.writeFileSync('port.txt',String(this.address().port));
 console.log('PORT=' + this.address().port);
+console.log('Local: http://127.0.0.1:'+this.address().port+'/');
 console.log('VITE v7.0.0 ready in 2000 ms');
 }),2000);
 `);
@@ -84,6 +85,7 @@ console.log('VITE v7.0.0 ready in 2000 ms');
     assert.equal((await api.invoke('list_projects')).find(p=>p.id===config.id).status,'starting');
     const ready = await waitFor(async()=>{const p=(await api.invoke('list_projects')).find(p=>p.id===config.id);return p.status==='ready'&&p;},'Readiness not detected');
     assert.equal(ready.branch,'feature/extension');
+    assert.match(ready.url,/^http:\/\/127\.0\.0\.1:\d+\/$/);
     assert.equal(ready.changes,null,'Fresh execution started with a stale changes warning');
     for (const file of ['.env','.env.dev','assets/scss/fontes.scss','public/sessao-r2da.html']) { const content=await fs.readFile(path.join(fixture,file));await fs.writeFile(path.join(fixture,file),content); }
     await new Promise(resolve=>setTimeout(resolve,400));
@@ -115,7 +117,7 @@ console.log('VITE v7.0.0 ready in 2000 ms');
     mcpClient = new Client({name:'agent-integration',version:'1'});
     mcpClient.onerror = () => {};
     await mcpClient.connect(new StdioClientTransport({command:process.env.RUNQUOR_TEST_NODE,args:[api.diagnostics().mcpClientPath],stderr:'pipe'}));
-    assert.equal((await mcpClient.listTools()).tools.length,4);
+    assert.equal((await mcpClient.listTools()).tools.length,9);
     const mcpProjects = await mcpClient.callTool({name:'runquor_list_projects',arguments:{}});
     assert.ok(mcpProjects.structuredContent.windows.some(w=>w.projects.some(p=>p.id===config.id&&p.pid===ready.pid)),'MCP did not see the running VS Code project');
     assert.ok(mcpProjects.structuredContent.windows.some(w=>w.projects.some(p=>p.id===config.id&&p.changes?.needsRestart)),'MCP did not expose project changes');
@@ -168,6 +170,34 @@ console.log('VITE v7.0.0 ready in 2000 ms');
     const stoppedAgain = await mcpClient.callTool({name:'runquor_stop_project',arguments:{project:config.id}});
     assert.equal(stoppedAgain.structuredContent.alreadyStopped,true);
     assert.ok((await mcpClient.callTool({name:'runquor_read_logs',arguments:{project:config.id}})).structuredContent.lines.length,'MCP stop deleted console history');
+    const taskFolder=path.join(root,'MCP full control');await fs.mkdir(taskFolder);
+    await fs.writeFile(path.join(taskFolder,'runner.cjs'),`const {spawn}=require('child_process');const c=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{windowsHide:true});console.log('APP_CHILD='+c.pid);console.log('RUNQUOR_READY');setInterval(()=>{},1000)`);
+    await fs.writeFile(path.join(taskFolder,'task.cjs'),`const fs=require('fs');const kind=process.argv[2];const mode=fs.existsSync(kind+'.mode')?fs.readFileSync(kind+'.mode','utf8'):'success';console.log('TASK='+kind+' MODE='+mode);if(kind==='format')fs.writeFileSync('formatted.txt','formatted');if(mode==='hang'){const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{windowsHide:true});console.log('TASK_CHILD='+c.pid);setInterval(()=>{},1000)}else setTimeout(()=>process.exit(mode==='fail'?7:0),150)`);
+    const taskId='mcp-full-control';const taskConfig={...config,id:taskId,name:'MCP full control',path:taskFolder,kind:'Outro',command:'node runner.cjs',testCommand:'node task.cjs tests',maintenanceCommand:'node task.cjs format',reloadMode:'off',urlOverride:'https://localhost:8443/docs'};await api.invoke('save_project',{project:taskConfig});
+    await assert.rejects(api.invoke('save_project',{project:{...taskConfig,urlOverride:'javascript:alert(1)'}}));
+    const tool=async(name,args={})=>{const response=await mcpClient.callTool({name,arguments:{project:taskId,...args}});assert.equal(response.isError,undefined,response.content?.[0]?.text);return response.structuredContent;};
+    const taskProject=async()=> (await api.invoke('list_projects')).find(p=>p.id===taskId);
+    const started=await tool('runquor_start_project',{timeoutSeconds:5});assert.equal(started.started,true);assert.equal(started.ready,true);const taskPid=started.project.pid;
+    assert.equal(started.project.url,'https://localhost:8443/docs');
+    const duplicateStart=await tool('runquor_start_project');assert.equal(duplicateStart.alreadyRunning,true);assert.equal(duplicateStart.project.pid,taskPid);
+    const taskList=await tool('runquor_read_logs');const appChild=Number(taskList.lines.find(l=>l.text.startsWith('APP_CHILD=')).text.split('=')[1]);
+    assert.equal((await tool('runquor_run_tests',{timeoutSeconds:5})).succeeded,true);assert.equal((await taskProject()).pid,taskPid);
+    await fs.writeFile(path.join(taskFolder,'tests.mode'),'fail');const failingTests=await tool('runquor_run_tests',{timeoutSeconds:5});assert.equal(failingTests.completed,true);assert.equal(failingTests.succeeded,false);assert.equal(failingTests.exitCode,7);
+    assert.ok((await tool('runquor_read_logs',{channel:'tests'})).lines.some(l=>l.text.includes('MODE=fail')));
+    const formatted=await tool('runquor_format_project',{timeoutSeconds:5});assert.equal(formatted.succeeded,true);assert.equal(await fs.readFile(path.join(taskFolder,'formatted.txt'),'utf8'),'formatted');assert.equal((await taskProject()).pid,taskPid);
+    for(const [kind,run,stop,channel,statusKey] of [['tests','runquor_run_tests','runquor_stop_tests','tests','testStatus'],['format','runquor_format_project','runquor_stop_formatting','maintenance','maintenanceStatus']]) {
+      await fs.writeFile(path.join(taskFolder,kind+'.mode'),'hang');const pending=await tool(run,{waitForCompletion:false});assert.equal(pending.completed,false);assert.equal(pending.status,'running');
+      const timed=await tool(run,{timeoutSeconds:1});assert.equal(timed.timedOut,true);assert.equal(timed.alreadyRunning,true);
+      const taskLogs=(await tool('runquor_read_logs',{channel})).lines;const children=taskLogs.filter(l=>l.text.startsWith('TASK_CHILD='));assert.equal(children.length,1,'Repeated MCP call duplicated a task');const taskChild=Number(children[0].text.split('=')[1]);
+      const stopped=await tool(stop);assert.equal(stopped.stopped,true);assert.equal(stopped.alreadyStopped,false);assert.equal(stopped.status,'cancelled');assert.equal((await taskProject()).pid,taskPid);
+      assert.equal((await taskProject())[statusKey],'cancelled');await waitFor(()=>{try{process.kill(taskChild,0);return false}catch{return true}},'MCP cancellation left task descendant alive');
+      assert.equal((await tool(stop)).alreadyStopped,true);
+    }
+    await tool('runquor_stop_project');await waitFor(()=>{try{process.kill(appChild,0);return false}catch{return true}},'MCP start/stop left app child alive');
+    assert.equal((await taskProject()).url,null);
+    await assert.rejects(api.invoke('open_project_url',{id:taskId}),/URL/);
+    for(const [kind,name] of [['tests','runquor_run_tests'],['format','runquor_format_project']]) {await fs.writeFile(path.join(taskFolder,kind+'.mode'),'success');assert.equal((await tool(name,{timeoutSeconds:5})).succeeded,true);assert.equal((await taskProject()).running,false,'Task unexpectedly started application');}
+    await api.invoke('remove_project',{id:taskId});
     await mcpClient.close(); mcpClient = undefined;
     await waitFor(()=>{try{process.kill(child,0);return false}catch{return true}},'Descendant survived stop');
     await assert.rejects(fetch(`http://127.0.0.1:${port}`));
@@ -237,7 +267,7 @@ console.log('VITE v7.0.0 ready in 2000 ms');
     assert.equal((await api.invoke('list_projects')).find(p=>p.id===config.id).running,false,'Pending reload resurrected stopped project');
     await vscode.commands.executeCommand('runquor.expand');
     assert.ok(api.diagnostics().panel);
-    console.log('RUNQUOR EXTENSION PASS: sidebar, panel, fixed-port restart, save-to-compile, debounce, dirty saves, compile failure, restart-on-save, ignored output and stop cancellation; existing engine features.');
+    console.log('RUNQUOR EXTENSION PASS: nine MCP tools; start/no duplicate, tests/formatting success, failure, timeout and cancellation with descendant cleanup; sidebar, panel, fixed-port restart, save-to-compile, debounce, dirty saves and existing engine features.');
   } finally {
     await vscode.workspace.getConfiguration('window').update('confirmBeforeClose', 'never', vscode.ConfigurationTarget.Global);
     await mcpClient?.close();

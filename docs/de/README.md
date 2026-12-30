@@ -14,12 +14,12 @@ Runquor unterstützt **Windows x64**. Die Oberfläche ist auf **brasilianischem 
 
 | Variante | Datei unter Releases | Voraussetzungen |
 | --- | --- | --- |
-| VS-Code-Erweiterung | `runquor-0.15.0-win32-x64.vsix` | VS Code 1.106+ unter Windows x64 |
-| Eigenständige Anwendung | `Runquor_0.15.0_x64-setup.exe` | Windows x64 und Microsoft Edge WebView2 |
+| VS-Code-Erweiterung | `runquor-0.16.0-win32-x64.vsix` | VS Code 1.106+ unter Windows x64 |
+| Eigenständige Anwendung | `Runquor_0.16.0_x64-setup.exe` | Windows x64 und Microsoft Edge WebView2 |
 
 Die Erweiterung enthält die Rust-Engine: **Die Desktop-Anwendung wird nicht zusätzlich benötigt**. Projekte benötigen weiterhin ihr JDK, Node.js, ihren Paketmanager und ihre Abhängigkeiten. Für Git-Aktionen muss Git installiert und eingerichtet sein. Runquor installiert keine Projektabhängigkeiten.
 
-**VS Code:** `.vsix` herunterladen, `Ctrl+Shift+P` drücken, **Extensions: Install from VSIX…** ausführen und die Datei auswählen. Bei Aufforderung das Fenster neu laden. Das Runquor-Symbol rechts oben im Editor oder **Runquor: Abrir fixo à direita** öffnet die rechte Seitenleiste. **Expandir painel** öffnet eine größere Ansicht. Alternativ: `code --install-extension .\runquor-0.15.0-win32-x64.vsix`.
+**VS Code:** `.vsix` herunterladen, `Ctrl+Shift+P` drücken, **Extensions: Install from VSIX…** ausführen und die Datei auswählen. Bei Aufforderung das Fenster neu laden. Das Runquor-Symbol rechts oben im Editor oder **Runquor: Abrir fixo à direita** öffnet die rechte Seitenleiste. **Expandir painel** öffnet eine größere Ansicht. Alternativ: `code --install-extension .\runquor-0.16.0-win32-x64.vsix`.
 
 **Windows:** `.exe` starten, Sprache auswählen und dem Assistenten folgen. Die Installation gilt für den aktuellen Benutzer. Runquor über das Startmenü öffnen; fehlendes WebView2 muss gegebenenfalls installiert werden.
 
@@ -33,6 +33,8 @@ Die ausführbare Datei hat keine Authenticode-Signatur. Windows kann vor einem u
 4. **Reiniciar**: stoppen und erneut starten. **Encerrar**: Prozess und seine untergeordneten Prozesse beenden.
 
 Mehrere Projekte können gleichzeitig laufen. **Novo grupo** erstellt einen Tab; **Adicionar pasta** und **Adicionar existentes** fügen Projekte hinzu. Im Projekteditor lässt sich ein Bild hinterlegen.
+
+Aktive Projekte zeigen eine **anklickbare URL**, die den Standardbrowser öffnet. Vue/Vite-Adressen sowie Spring-Boot-Port, HTTPS und Kontext werden aus Protokollen erkannt. **URL do projeto (opcional)** erlaubt eine eigene Adresse, etwa Swagger. Beim Stoppen/Neustarten wird der Laufzeitlink zurückgesetzt; die URL erscheint auch in der MCP-Liste.
 
 ### Bereitschaft und Hot Reload
 
@@ -54,6 +56,8 @@ In VS Code bleibt natives Vue/Vite-HMR aktiv. Spring DevTools kann beim Speicher
 Neue Dateien sind zunächst nicht ausgewählt. Der **gesamte aktuelle Inhalt** ausgewählter Dateien wird committet, einschließlich nicht vorgemerkter Änderungen. Vorgemerkte Dateien außerhalb der Auswahl bleiben im Index. Projekte desselben Repositorys werden zusammengefasst. Push überträgt die Commits des Branches, auch frühere, ohne Force-Push. Ergebnisse werden pro Repository angezeigt; ein fehlgeschlagener Push macht einen Commit nicht rückgängig. Git-Identität und Anmeldung müssen eingerichtet sein; Hooks bleiben aktiv.
 
 ### MCP für Claude Code und Codex
+
+MCP 0.16.0 bietet neun Werkzeuge: Anwendungen starten/neu starten/stoppen, Tests und Formatierung ausführen/abbrechen, Projekte auflisten und Protokolle lesen. Nach dem VSIX-Update VS Code neu laden und die MCP-Sitzung des Agenten neu verbinden. Lange Aufgaben können ohne Warten gestartet und separat abgebrochen werden.
 
 Die **VS-Code-Erweiterung** kann Projekte auflisten, eigene Ausführungen neu starten/stoppen und Protokolle lesen. **Runquor: Configurar MCP (Claude/Codex)** ausführen, Client wählen und den kopierten Befehl einmal ausführen. Node.js 20+ muss im PATH liegen. Beispiel: „Starte meine API über Runquor neu und prüfe ihre Bereitschaft.“ Die Desktop-Anwendung bietet kein MCP. [Ausführliche Anleitung](../../vscode/MCP.md).
 

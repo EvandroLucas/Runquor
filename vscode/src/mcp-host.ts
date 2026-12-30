@@ -82,7 +82,32 @@ export class McpHost {
       const logs = await this.invoke('read_logs', { id: project.id, after: 0, channel }) as any[]
       return result({ windowId: this.id, project: publicProject(project), channel, lines: logs.slice(-limit) })
     }
-    if (!this.trusted()) throw new Error('Confie nesta janela do VS Code antes de parar ou reiniciar projetos.')
+    if (!this.trusted()) throw new Error('Confie nesta janela do VS Code antes de executar ou cancelar aplicações, testes e formatação.')
+    const task = name === 'runquor_run_tests' || name === 'runquor_stop_tests' ? 'tests' : name === 'runquor_format_project' || name === 'runquor_stop_formatting' ? 'maintenance' : undefined
+    if (task) {
+      const statusKey = task === 'tests' ? 'testStatus' : 'maintenanceStatus'
+      const exitKey = task === 'tests' ? 'testExitCode' : 'maintenanceExitCode'
+      if (project[statusKey] === 'external') throw new Error('Esta tarefa pertence a outra janela. Use a janela proprietária retornada pela listagem.')
+      const stopping = name === 'runquor_stop_tests' || name === 'runquor_stop_formatting'
+      const alreadyRunning = project[statusKey] === 'running'
+      if (stopping) {
+        await this.invoke(task === 'tests' ? 'stop_tests' : 'stop_maintenance', { id: project.id })
+        this.changed()
+        const current = await this.current(project.id)
+        return result({ windowId: this.id, project: publicProject(current), channel: task, status: current[statusKey], exitCode: current[exitKey] ?? null, stopped: !['running', 'external'].includes(current[statusKey]), alreadyStopped: !alreadyRunning })
+      }
+      const timeout = integer(args.timeoutSeconds, 30, 1, 120)
+      if (!alreadyRunning) await this.invoke(task === 'tests' ? 'start_tests' : 'start_maintenance', { id: project.id })
+      this.changed()
+      const waiting = args.waitForCompletion !== false
+      const deadline = Date.now() + (waiting ? timeout * 1000 : 0)
+      let current = await this.current(project.id)
+      while (!this.closed && current[statusKey] === 'running' && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 200))
+        current = await this.current(project.id)
+      }
+      return result({ windowId: this.id, project: publicProject(current), channel: task, started: !alreadyRunning, alreadyRunning, status: current[statusKey], exitCode: current[exitKey] ?? null, completed: !['running', 'external'].includes(current[statusKey]), succeeded: current[statusKey] === 'success', timedOut: waiting && current[statusKey] === 'running' && Date.now() >= deadline })
+    }
     if (name === 'runquor_stop_project') {
       if (project.status === 'external') throw new Error('Esta execução pertence a outra janela. Use a janela proprietária retornada pela listagem.')
       await this.invoke('stop_project', { id: project.id })
@@ -93,7 +118,10 @@ export class McpHost {
     }
     if (args.waitForReady !== undefined && typeof args.waitForReady !== 'boolean') throw new Error('waitForReady deve ser verdadeiro ou falso.')
     const timeout = integer(args.timeoutSeconds, 30, 1, 120)
-    await this.invoke('restart_project', { id: project.id })
+    if (project.status === 'external') throw new Error('Esta execução pertence a outra janela. Use a janela proprietária retornada pela listagem.')
+    const starting = name === 'runquor_start_project'
+    const alreadyRunning = starting && project.running
+    if (!alreadyRunning) await this.invoke(starting ? 'start_project' : 'restart_project', { id: project.id })
     this.changed()
     const deadline = Date.now() + (args.waitForReady === false ? 0 : timeout * 1000)
     let current: any
@@ -103,7 +131,12 @@ export class McpHost {
       await new Promise(resolve => setTimeout(resolve, 300))
     } while (!this.closed)
     if (!current) throw new Error('Projeto removido durante o reinício.')
-    return result({ windowId: this.id, project: publicProject(current), ready: current.status === 'ready', timedOut: args.waitForReady !== false && current.running && current.status !== 'ready' && Date.now() >= deadline })
+    return result({ windowId: this.id, project: publicProject(current), ...(starting ? { started: !alreadyRunning, alreadyRunning } : {}), ready: current.status === 'ready', timedOut: args.waitForReady !== false && current.running && current.status !== 'ready' && Date.now() >= deadline })
+  }
+  private async current(id: string) {
+    const current = (await this.invoke('list_projects') as any[]).find(p => p.id === id)
+    if (!current) throw new Error('Projeto removido durante a operação.')
+    return current
   }
   async close() {
     this.closed = true

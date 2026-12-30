@@ -90,6 +90,7 @@ console.log('Preparing fixture...');
 console.error('fixture-stderr-ok');
 setTimeout(() => http.createServer((req,res) => res.end('runquor-ok')).listen(0, '127.0.0.1', function () {
   console.log('READY_PORT=' + this.address().port);
+  console.log(process.argv[2] === 'spring' ? 'Tomcat started on port '+this.address().port+' (http) with context path ""' : 'Local: http://127.0.0.1:'+this.address().port+'/');
   console.log(process.argv[2] === 'spring' ? 'Started FixtureApplicationKt in 2.5 seconds (process running for 3.1)' : 'VITE v7.0.0 ready in 2500 ms');
   console.log('FIXTURE_READY');
 }), 2500);
@@ -137,6 +138,9 @@ try {
     const port = Number(logs.find(l => l.text.startsWith('READY_PORT='))?.text.split('=')[1])
     const child = Number(logs.find(l => l.text.startsWith('CHILD_PID='))?.text.split('=')[1])
     assert.ok(port && child); runtime.push({ port, child })
+    const current=(await invoke('list_projects')).find(p=>p.id===config.id)
+    assert.equal(current.url,`http://${config.kind==='Kotlin'?'localhost':'127.0.0.1'}:${port}/`)
+    await page.locator('.project-card').filter({hasText:config.name}).getByRole('link',{name:`Abrir ${config.name} no navegador`}).waitFor()
     assert.equal(await (await fetch(`http://127.0.0.1:${port}`)).text(), 'runquor-ok')
     assert.ok(logs.some(l => l.stream === 'stderr' && l.text.includes('fixture-stderr-ok')))
   }

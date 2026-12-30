@@ -34,6 +34,8 @@ pub struct Project {
     notifications_enabled: bool,
     #[serde(default)]
     ignored_error_substring: String,
+    #[serde(default)]
+    url_override: String,
 }
 #[derive(Default, Serialize, Deserialize)]
 struct Registry {
@@ -74,6 +76,7 @@ pub struct ProjectView {
     exit_code: Option<i32>,
     status: String,
     ready_at: Option<u64>,
+    url: Option<String>,
     branch: Option<String>,
     test_status: String,
     test_exit_code: Option<i32>,
@@ -203,6 +206,7 @@ pub fn detect(path: &Path) -> Project {
         reload_command: String::new(),
         notifications_enabled: false,
         ignored_error_substring: String::new(),
+        url_override: String::new(),
     };
     if let Ok(text) = fs::read_to_string(path.join("package.json")) {
         if let Ok(package) = serde_json::from_str::<serde_json::Value>(&text) {
@@ -275,6 +279,11 @@ pub fn detect(path: &Path) -> Project {
 }
 
 fn validate(project: &Project) -> Result<(), String> {
+    if !project.url_override.trim().is_empty()
+        && crate::project_url::valid(project.url_override.trim()).is_none()
+    {
+        return Err("Informe uma URL HTTP ou HTTPS válida para o projeto, sem credenciais.".into());
+    }
     validate_error_filter(&project.ignored_error_substring)?;
     if project.name.trim().is_empty() {
         return Err("Informe um nome para o projeto.".into());
@@ -773,6 +782,7 @@ pub fn list_projects(store: &Store) -> Result<Vec<ProjectView>, String> {
                 match maintenance.and_then(|r| r.exit_code) {
                     Some(0) => "success",
                     Some(_) => "error",
+                    None if maintenance.is_some() => "cancelled",
                     None => "idle",
                 }
             };
@@ -840,6 +850,17 @@ pub fn list_projects(store: &Store) -> Result<Vec<ProjectView>, String> {
                 exit_code: run.and_then(|r| r.exit_code),
                 status: status.into(),
                 ready_at,
+                url: if run.is_some_and(|r| r.running) {
+                    crate::project_url::valid(p.url_override.trim()).or_else(|| {
+                        data.logs.get(&p.id).and_then(|logs| {
+                            logs.lock()
+                                .ok()
+                                .and_then(|logs| logs.readiness.endpoint.url.clone())
+                        })
+                    })
+                } else {
+                    None
+                },
                 branch: metadata::branch(Path::new(&p.path)),
                 maintenance_status: maintenance_status.into(),
                 maintenance_exit_code: maintenance.and_then(|r| r.exit_code),
@@ -1302,6 +1323,25 @@ pub fn open_folder(store: &Store, id: String) -> Result<(), String> {
     }
     std::process::Command::new("explorer.exe")
         .arg(&project.path)
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+#[allow(dead_code)] // VS Code opens links through vscode.env.openExternal.
+pub fn open_project_url(store: &Store, id: String) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    let project = list_projects(store)?
+        .into_iter()
+        .find(|p| p.project.id == id)
+        .ok_or("Projeto não encontrado.")?;
+    let url = project
+        .url
+        .filter(|_| project.running)
+        .and_then(|value| crate::project_url::valid(&value))
+        .ok_or("Nenhuma URL detectada na execução atual.")?;
+    std::process::Command::new("explorer.exe")
+        .arg(url)
+        .creation_flags(0x08000000)
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(())
