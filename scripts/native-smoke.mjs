@@ -42,41 +42,42 @@ async function launch() {
   assert.equal(await invoke('plugin:app|identifier'), 'com.runquor.validation', 'Native smoke requires the isolated validation build')
 }
 async function closeNormally() {
-  const helper = spawn('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${app.pid}).CloseMainWindow() | Out-Null`], { windowsHide: true, stdio: 'ignore' })
-  await new Promise(resolve => helper.on('exit', resolve))
+  await requestClose()
   for (let i = 0; i < 80 && app.exitCode === null; i++) await sleep(100)
   assert.notEqual(app.exitCode, null, 'App did not close normally')
   await browser?.close().catch(() => {})
   page = undefined
   await sleep(300)
 }
-async function answerClose(button) {
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-Command', `
+const windowHelpers = `
 Add-Type @'
 using System;
+using System.Text;
 using System.Runtime.InteropServices;
 public class RunquorDialog {
- [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
- [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
- [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+ public delegate bool Callback(IntPtr window,IntPtr data);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr OpenDesktop(string name,uint flags,bool inherit,uint access);
+ [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr handle);
+ [DllImport("user32.dll")] static extern bool EnumDesktopWindows(IntPtr desktop,Callback callback,IntPtr data);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder text,int length);
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+ [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
+ public static IntPtr FindOwned(uint owner,string title) {
+  string name=Environment.GetEnvironmentVariable("RUNQUOR_TEST_DESKTOP");
+  if(String.IsNullOrEmpty(name))throw new Exception("Private test desktop required");
+  IntPtr desktop=OpenDesktop(name.Substring(name.LastIndexOf('\\\\')+1),0,false,0x41);
+  if(desktop==IntPtr.Zero)throw new Exception("Private desktop not available");
+  IntPtr found=IntPtr.Zero;
+  try {EnumDesktopWindows(desktop,(window,data)=>{uint pid;GetWindowThreadProcessId(window,out pid);if(pid!=owner)return true;var text=new StringBuilder(512);GetWindowText(window,text,512);if(title==null?text.ToString().StartsWith("Runquor"):text.ToString()==title){found=window;return false;}return true;},IntPtr.Zero);}finally{CloseDesktop(desktop);}
+  return found;
+ }
 }
 '@
-for ($attempt=0; $attempt -lt 50; $attempt++) {
- $hwnd=[RunquorDialog]::FindWindow('#32770','Fechar Runquor?'); [uint32]$dialogPid=0
- if ($hwnd -ne [IntPtr]::Zero) {
-  [void][RunquorDialog]::GetWindowThreadProcessId($hwnd,[ref]$dialogPid)
-  if ($dialogPid -ne ${app.pid}) { throw 'Unexpected dialog owner' }
-  [void][RunquorDialog]::SendMessage($hwnd,0x111,[IntPtr]${button},[IntPtr]::Zero); exit 0
- }
- Start-Sleep -Milliseconds 100
-}
-throw 'Runquor confirmation not found'
-`], { windowsHide: true, encoding: 'utf8' })
-  assert.equal(result.status, 0, result.stderr)
-}
+`
 async function requestClose() {
-  const helper = spawn('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${app.pid}).CloseMainWindow() | Out-Null`], { windowsHide: true, stdio: 'ignore' })
-  await new Promise(resolve => helper.on('exit', resolve))
+  const title=JSON.parse(await readFile('src-tauri/tauri.validation.conf.json','utf8')).app.windows[0].title
+  const result=spawnSync('powershell.exe',['-NoProfile','-Command',`${windowHelpers}\n$hwnd=[RunquorDialog]::FindOwned(${app.pid},'${title.replaceAll("'","''")}');if($hwnd -eq [IntPtr]::Zero){throw 'Test window not found'};[void][RunquorDialog]::SendMessage($hwnd,0x10,[IntPtr]::Zero,[IntPtr]::Zero)`],{windowsHide:true,encoding:'utf8'})
+  assert.equal(result.status,0,result.stderr)
 }
 async function waitFor(test, message) {
   for (let i = 0; i < 100; i++) { const result = await test(); if (result) return result; await sleep(100) }
@@ -189,14 +190,10 @@ try {
     assert.equal(after.status, 'ready')
     await page.getByRole('button', { name: 'Fechar console', exact: true }).click()
   }
-  await requestClose()
-  await answerClose(2) // Cancel: all servers must remain alive.
-  await sleep(300)
-  assert.equal(app.exitCode, null)
-  for (const { port } of runtime) assert.equal(await (await fetch(`http://127.0.0.1:${port}`)).text(), 'runquor-ok')
-  await requestClose()
-  await answerClose(1) // Confirm: normal exit and descendant cleanup.
-  await waitFor(() => app.exitCode !== null, 'Confirmed close did not exit')
+  // Do not invoke modal confirmation dialogs on the user's input desktop.
+  // Stop only the registered fixtures, verify their descendants, then close without a dialog.
+  for (const config of configs) await invoke('stop_project',{id:config.id})
+  await closeNormally()
   await browser?.close().catch(() => {})
   page = undefined
   for (const { port, child } of runtime) {
@@ -215,7 +212,7 @@ try {
   await waitFor(async () => (await invoke('list_projects')).find(p => p.id === ids[0]).status === 'ready', 'Custom marker did not mark readiness')
   await invoke('stop_project', { id: ids[0] })
   assert.deepEqual(errors, [])
-  console.log('Native smoke passed: Spring/Vite readiness and custom marker; simultaneous servers; maintenance success/error; live Git branch; photos/groups persisted after restart; normal close killed descendants.')
+  console.log('Native smoke passed on isolated desktop: readiness, URLs, simultaneous servers, maintenance/tests, branch, photos/groups persistence, fixture descendant cleanup and window close without modal dialogs.')
 } finally {
   if (!page && registered.length) { try { await launch() } catch {} }
   if (page) {

@@ -50,6 +50,7 @@ public static class RunquorHiddenTests {
         var station=new StringBuilder(512);int needed;
         if(!GetUserObjectInformation(GetProcessWindowStation(),2,station,1024,out needed))throw Error();
         string name="RunquorTests"+Guid.NewGuid().ToString("N");
+        Environment.SetEnvironmentVariable("RUNQUOR_TEST_DESKTOP",station.ToString()+"\\"+name);
         IntPtr desktop=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,0x10000000,IntPtr.Zero);
         if(desktop==IntPtr.Zero)throw Error();
         IntPtr job=IntPtr.Zero;var process=new ProcessInfo();
